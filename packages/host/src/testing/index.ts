@@ -1,6 +1,8 @@
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { MODERN_PROTOCOL_VERSION, ProtocolEra } from '../consts.ts';
 
+/** The SDK client these helpers return, for typing a test's `client` without naming the SDK. */ export type { Client };
+
 /** Anything with a web `fetch` face: an `McpHostHandler`, or the SDK's `McpHttpHandler`. */
 export interface FetchTarget {
   /**
