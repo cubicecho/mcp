@@ -9,11 +9,12 @@
 
 A 2025-era client sends GET and DELETE to the same path. Mount with `app.all('/mcp', ...)`.
 
-## Depending on `@modelcontextprotocol/*` in an app
+## Depending on more of `@modelcontextprotocol/*` than the peers
 
-Import `McpServer`, `ResourceTemplate`, `inputRequired`, the result types and the errors (`ProtocolError` with
-`ProtocolErrorCode`, `SdkError`, `SdkHttpError`) from `@cubicecho/mcp-host`. An
-app that names the SDK itself can end up on a second SDK version.
+An app lists only the SDK packages this package names as peers: `server` and `node`, and `client` as a dev
+dependency for `/testing`. Import `McpServer`, `ResourceTemplate`, `inputRequired`, the result types and the
+errors (`ProtocolError` with `ProtocolErrorCode`, `SdkError`, `SdkHttpError`) from `@cubicecho/mcp-host`. An app
+that imports the SDK itself can end up on a second SDK version.
 
 ## An extension in `capabilities.extensions`
 

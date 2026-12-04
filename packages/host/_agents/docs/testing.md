@@ -24,7 +24,12 @@ for (const [era, connect] of BOTH_ERAS) {
 | `connectLegacy(handler, options?)`         | The 2025-era `initialize` handshake.                      |
 | `connectInProcess(handler, era, options?)` | Either, by `ProtocolEra`.                                 |
 
-`options.headers` go on every request. The handler is anything with a web `fetch`: an `McpHostHandler`, or the
+`options.headers` go on every request. To go through a real port (auth in Express middleware, `req.ip`, a
+route in front of the door), pass a target that fetches over the network and the absolute URL:
+`connect({ fetch: (request) => fetch(request) }, { url: url.href, headers })`. Calling `handler.fetch` directly
+has no Node request, so middleware and `currentNodeRequest()` don't see the call.
+
+The handler is anything with a web `fetch`: an `McpHostHandler`, or the
 SDK's `McpHttpHandler`.
 
 Never write a protocol date in a test. Ask for an era instead.
