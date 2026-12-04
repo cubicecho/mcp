@@ -14,13 +14,15 @@ the SDK version is decided in one place (the `cubicecho/mcp` repo).
 once per request, stdio once per connection. So `register` must be cheap. Build a schema, a catalog or a
 client outside it, and only register inside it.
 
-| Option                      |                                                                                |
-| --------------------------- | ------------------------------------------------------------------------------ |
-| `name`, `version`, `title?` | What clients show. Take `version` from your package.json.                      |
-| `instructions?`             | Orientation for the model.                                                     |
-| `capabilities?`             | Only what registrations don't imply. Never list an extension here.             |
-| `extensions?`               | [Extensions](extensions.md), in install order.                                 |
-| `register(server, request)` | Registers tools, resources and prompts. `request.era` is `modern` or `legacy`. |
+| Option                      |                                                                                                                                                                                                                           |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`, `version`, `title?` | What clients show. Take `version` from your package.json.                                                                                                                                                                 |
+| `instructions?`             | Orientation for the model.                                                                                                                                                                                                |
+| `capabilities?`             | Only what registrations don't imply. Never list an extension here.                                                                                                                                                        |
+| `extensions?`               | [Extensions](extensions.md), in install order.                                                                                                                                                                            |
+| `register(server, request)` | Registers tools, resources and prompts. `request.era` is `modern` or `legacy`; `request.nodeRequest` is the Express or `node:http` request on the Node face (`req.ip`, `req.user`), `undefined` through `fetch` or stdio. |
+
+A factory written by hand reads the same request with `currentNodeRequest()`.
 
 Extension ids are checked, and every `require` resolved, when `createMcpServer` runs, so a bad set fails at boot.
 

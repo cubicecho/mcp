@@ -83,3 +83,53 @@ describe('createMcpHttpHandler settings', () => {
     await handler.close();
   });
 });
+
+describe('register sees the Node request', () => {
+  const seen: unknown[] = [];
+  const handler = createMcpHttpHandler(
+    createMcpServer({
+      name: 'node-request',
+      version: '1.0.0',
+      register(server, request) {
+        seen.push(request.nodeRequest);
+        server.registerTool('ping', {}, async () => ({ content: [{ type: 'text', text: 'pong' }] }));
+      },
+    }),
+  );
+  const served: unknown[] = [];
+  let server: Server;
+  let url: URL;
+
+  before(async () => {
+    server = createServer(async (req: NodeRequest & IncomingMessage, res) => {
+      req.body = await readJson(req);
+      served.push(req);
+      await handler(req, res);
+    });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    url = new URL(`http://127.0.0.1:${(server.address() as AddressInfo).port}/mcp`);
+  });
+
+  after(async () => {
+    await handler.close();
+    await new Promise((resolve) => server.close(resolve));
+  });
+
+  test('the same object the framework handed the handler, on the Node face', async () => {
+    const client = new Client({ name: 'http-test', version: '1.0.0' }, { versionNegotiation: { mode: 'auto' } });
+    await client.connect(new StreamableHTTPClientTransport(url));
+    await client.callTool({ name: 'ping' });
+    await client.close();
+    const isKnown = seen.length > 0 && seen.every((request) => served.includes(request));
+    assert.ok(isKnown);
+  });
+
+  test('nothing through fetch', async () => {
+    seen.length = 0;
+    const client = await connectLatest(handler);
+    await client.callTool({ name: 'ping' });
+    await client.close();
+    assert.ok(seen.length > 0);
+    assert.ok(seen.every((request) => request === undefined));
+  });
+});

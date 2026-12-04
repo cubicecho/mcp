@@ -9,6 +9,13 @@ import type {
 } from '@modelcontextprotocol/server';
 import { McpServer } from '@modelcontextprotocol/server';
 import { assertInstallable, type McpExtension, type ToolMiddleware, type ToolResult } from './extension.ts';
+import { currentNodeRequest, type NodeRequest } from './http.ts';
+
+/** What `register` is told about the instance it fills. */
+export interface HostRequestContext extends McpRequestContext {
+  /** The Node request, with what the framework attached, when the HTTP door's Node face is serving. */
+  nodeRequest?: NodeRequest;
+}
 
 /** What `createMcpServer` builds each instance from. */
 export interface McpServerOptions {
@@ -29,9 +36,9 @@ export interface McpServerOptions {
    * or once per stdio connection, so keep anything expensive (a schema, a catalog) outside it.
    *
    * @param server - The instance to register on.
-   * @param request - The era it will serve, and `authInfo` when the HTTP caller passed one.
+   * @param request - The era it will serve, `authInfo` when the HTTP caller passed one, and the Node request.
    */
-  register(server: McpServer, request: McpRequestContext): void | Promise<void>;
+  register(server: McpServer, request: HostRequestContext): void | Promise<void>;
 }
 
 /** The parameters of a tool callback: the parsed arguments and the context, or only the context. */
@@ -126,7 +133,7 @@ export function createMcpServer(options: McpServerOptions): McpServerFactory {
   build();
   return async (request) => {
     const server = build();
-    await register(server, request);
+    await register(server, { ...request, nodeRequest: currentNodeRequest() });
     return server;
   };
 }

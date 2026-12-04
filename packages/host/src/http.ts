@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { toNodeHandler } from '@modelcontextprotocol/node';
 import type { McpHttpHandler, McpServerFactory } from '@modelcontextprotocol/server';
 import { createMcpHandler } from '@modelcontextprotocol/server';
@@ -8,6 +9,19 @@ export type NodeRequest = Parameters<ReturnType<typeof toNodeHandler>>[0] & { bo
 
 /** The Node response the handler writes. */
 export type NodeResponse = Parameters<ReturnType<typeof toNodeHandler>>[1];
+
+/** The Node request being served, for the factory: the SDK hands it only a web `Request` rebuilt from headers. */
+const nodeRequests = new AsyncLocalStorage<NodeRequest>();
+
+/**
+ * The Node request the HTTP door is serving, with what the framework attached (`req.ip`, `req.user`).
+ * `createMcpServer` passes it to `register` as `request.nodeRequest`; a hand-written factory calls this.
+ *
+ * @returns The request, or `undefined` outside the Node face (`fetch`, stdio).
+ */
+export function currentNodeRequest(): NodeRequest | undefined {
+  return nodeRequests.getStore();
+}
 
 /**
  * The `/mcp` door: call it as `(req, res)` from Express (`app.all('/mcp', handler)`) or `node:http`,
@@ -59,6 +73,7 @@ export function createMcpHttpHandler(
   });
   const nodeHandler = toNodeHandler(handler, { onerror, maxRequestBodySize: settings.maxRequestBodyBytes });
   // Express calls a handler with `next` third, which toNodeHandler would read as the parsed body.
-  const serve = (req: NodeRequest, res: NodeResponse): Promise<void> => nodeHandler(req, res, req.body);
+  const serve = (req: NodeRequest, res: NodeResponse): Promise<void> =>
+    nodeRequests.run(req, () => nodeHandler(req, res, req.body));
   return Object.assign(serve, { fetch: handler.fetch, notify: handler.notify, close: handler.close });
 }
