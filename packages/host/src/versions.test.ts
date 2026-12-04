@@ -26,3 +26,10 @@ test('SUPPORTED_PROTOCOL_VERSIONS lists the modern revision first, then the lega
   assert.equal(SUPPORTED_PROTOCOL_VERSIONS[0], MODERN_PROTOCOL_VERSION);
   assert.ok(SUPPORTED_PROTOCOL_VERSIONS.includes(LATEST_PROTOCOL_VERSION));
 });
+
+test('re-exports the spec type guards a server needs without naming the SDK', async () => {
+  const host = await import('./index.ts');
+  assert.equal(host.isSpecType.ElicitResult({ action: 'decline' }), true);
+  assert.equal(host.isSpecType.ElicitResult({ action: 'maybe' }), false);
+  assert.equal(host.isJSONRPCResultResponse({ jsonrpc: '2.0', id: 1, result: {} }), true);
+});
