@@ -17,6 +17,7 @@ export type {
   ToolCallback,
 } from '@modelcontextprotocol/server';
 export {
+  fromJsonSchema,
   inputRequired,
   isInputRequiredResult,
   isJSONRPCErrorResponse,

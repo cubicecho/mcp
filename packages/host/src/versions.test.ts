@@ -41,3 +41,9 @@ test('re-exports the SDK error classes, so an app keeps its JSON-RPC codes', asy
   assert.equal(typeof host.SdkHttpError, 'function');
   assert.equal(typeof host.SdkErrorCode, 'object');
 });
+
+test('re-exports fromJsonSchema, for a tool whose input schema arrives at run time', async () => {
+  const host = await import('./index.ts');
+  const schema = host.fromJsonSchema({ type: 'object', properties: { q: { type: 'string' } } });
+  assert.equal(typeof schema['~standard'].validate, 'function');
+});
