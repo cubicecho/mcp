@@ -1,0 +1,8 @@
+{
+  "tagFormat": "${name}@${version}",
+  "deps": {
+    "bump": "satisfy",
+    "release": "patch",
+    "prefix": "^"
+  }
+}

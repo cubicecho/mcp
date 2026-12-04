@@ -1,0 +1,192 @@
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
+import { isInputRequiredResult } from '@modelcontextprotocol/server';
+import * as z from 'zod/v4';
+import type { McpExtension } from './extension.ts';
+import { createMcpHttpHandler } from './http.ts';
+import { createMcpServer, type McpServerOptions } from './server.ts';
+import { BOTH_ERAS } from './testing/index.ts';
+
+const text = (value: string) => ({ content: [{ type: 'text' as const, text: value }] });
+
+/**
+ * An extension whose tool middleware brackets the result's text with its tag.
+ *
+ * @param tag - The bracket text.
+ * @param settings - What it advertises, when not `{}`.
+ * @returns The extension.
+ */
+function bracket(tag: string, settings?: { tag: string }): McpExtension {
+  return {
+    id: `com.cubicecho/${tag}`,
+    setup(ctx) {
+      if (settings !== undefined) {
+        ctx.capability(settings);
+      }
+      ctx.wrapTool(async (_call, next) => {
+        const result = await next();
+        if (isInputRequiredResult(result)) {
+          return result;
+        }
+        const inner = result.content.map((block) => (block.type === 'text' ? block.text : ''));
+        return text(`${tag}(${inner.join('')})`);
+      });
+    },
+  };
+}
+
+/**
+ * Builds a handler over a server with a `greet` tool, an argument-less `ping` tool and the given extensions.
+ *
+ * @param extensions - Installed in order.
+ * @param overrides - Other server options.
+ * @returns The HTTP handler.
+ */
+function serve(extensions: McpExtension[] = [], overrides: Partial<McpServerOptions> = {}) {
+  const factory = createMcpServer({
+    name: 'test',
+    version: '1.0.0',
+    extensions,
+    register(server) {
+      server.registerTool('greet', { inputSchema: z.object({ who: z.string() }) }, async ({ who }) =>
+        text(`hi ${who}`),
+      );
+      server.registerTool('ping', { description: 'No arguments.' }, async () => text('pong'));
+    },
+    ...overrides,
+  });
+  return createMcpHttpHandler(factory);
+}
+
+for (const [era, connect] of BOTH_ERAS) {
+  describe(`createMcpServer, ${era} era`, () => {
+    test('serves tools with and without arguments', async () => {
+      const client = await connect(serve());
+      assert.deepEqual((await client.callTool({ name: 'greet', arguments: { who: 'ada' } })).content, [
+        { type: 'text', text: 'hi ada' },
+      ]);
+      assert.deepEqual((await client.callTool({ name: 'ping' })).content, [{ type: 'text', text: 'pong' }]);
+      await client.close();
+    });
+
+    test('advertises each extension under capabilities.extensions, {} unless it sets settings', async () => {
+      const client = await connect(serve([bracket('a'), bracket('b', { tag: 'B' })]));
+      assert.deepEqual(client.getServerCapabilities()?.extensions, {
+        'com.cubicecho/a': {},
+        'com.cubicecho/b': { tag: 'B' },
+      });
+      await client.close();
+    });
+
+    test('runs tool middleware outermost first, around every tool', async () => {
+      const client = await connect(serve([bracket('outer'), bracket('inner')]));
+      assert.deepEqual((await client.callTool({ name: 'ping' })).content, [
+        { type: 'text', text: 'outer(inner(pong))' },
+      ]);
+      await client.close();
+    });
+
+    test('gives middleware the tool name and the parsed arguments', async () => {
+      const seen: unknown[] = [];
+      const spy: McpExtension = {
+        id: 'com.cubicecho/spy',
+        setup(ctx) {
+          ctx.wrapTool(async (call, next) => {
+            seen.push([call.name, call.args]);
+            return next();
+          });
+        },
+      };
+      const client = await connect(serve([spy]));
+      await client.callTool({ name: 'greet', arguments: { who: 'ada' } });
+      await client.callTool({ name: 'ping' });
+      assert.deepEqual(seen, [
+        ['greet', { who: 'ada' }],
+        ['ping', undefined],
+      ]);
+      await client.close();
+    });
+
+    test('wraps tools an extension registers itself', async () => {
+      const own: McpExtension = {
+        id: 'com.cubicecho/own',
+        setup(ctx) {
+          ctx.mcp.registerTool('own', {}, async () => text('mine'));
+        },
+      };
+      const client = await connect(serve([bracket('outer'), own]));
+      assert.deepEqual((await client.callTool({ name: 'own' })).content, [{ type: 'text', text: 'outer(mine)' }]);
+      await client.close();
+    });
+
+    test("serves an extension's custom request method", async () => {
+      const gate: McpExtension = {
+        id: 'com.cubicecho/gate',
+        setup(ctx) {
+          ctx.setRequestHandler('com.cubicecho/gate/status', { params: z.looseObject({}) }, () => ({ armed: true }));
+        },
+      };
+      const client = await connect(serve([gate]));
+      const status = await client.request(
+        { method: 'com.cubicecho/gate/status', params: {} },
+        z.looseObject({ armed: z.boolean() }),
+      );
+      assert.equal(status.armed, true);
+      await client.close();
+    });
+
+    test('tells register which era it builds for', async () => {
+      const eras: string[] = [];
+      const client = await connect(
+        serve([], {
+          register(server, request) {
+            eras.push(request.era);
+            server.registerTool('ping', {}, async () => text('pong'));
+          },
+        }),
+      );
+      await client.callTool({ name: 'ping' });
+      assert.equal(eras.at(-1), era);
+      await client.close();
+    });
+  });
+}
+
+describe('createMcpServer refuses extensions that cannot be installed', () => {
+  const register = () => {};
+  const base = { name: 'test', version: '1.0.0', register };
+
+  test('an id without a reverse-DNS prefix', () => {
+    const bare: McpExtension = { id: 'tasks', setup() {} };
+    assert.throws(() => createMcpServer({ ...base, extensions: [bare] }), /reverse-DNS prefix/);
+  });
+
+  test('the same id twice', () => {
+    assert.throws(() => createMcpServer({ ...base, extensions: [bracket('a'), bracket('a')] }), /installed twice/);
+  });
+
+  test('an id the capabilities already claim', () => {
+    const capabilities = { extensions: { 'com.cubicecho/a': {} } };
+    assert.throws(() => createMcpServer({ ...base, capabilities, extensions: [bracket('a')] }), /ctx\.capability/);
+  });
+
+  test('a required extension that is missing, at boot', () => {
+    const needy: McpExtension = {
+      id: 'com.cubicecho/needy',
+      setup(ctx) {
+        ctx.require('io.modelcontextprotocol/tasks');
+      },
+    };
+    assert.throws(() => createMcpServer({ ...base, extensions: [needy] }), /needs "io\.modelcontextprotocol\/tasks"/);
+  });
+
+  test('a required extension that is installed, in any order', () => {
+    const needy: McpExtension = {
+      id: 'com.cubicecho/needy',
+      setup(ctx) {
+        ctx.require('com.cubicecho/a');
+      },
+    };
+    assert.doesNotThrow(() => createMcpServer({ ...base, extensions: [needy, bracket('a')] }));
+  });
+});

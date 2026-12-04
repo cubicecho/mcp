@@ -1,0 +1,28 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { LATEST_PROTOCOL_VERSION } from '@modelcontextprotocol/server';
+import { createMcpHttpHandler } from './http.ts';
+import { createMcpServer } from './server.ts';
+import { connectLatest, connectLegacy } from './testing/index.ts';
+import { MODERN_PROTOCOL_VERSION, SUPPORTED_PROTOCOL_VERSIONS } from './versions.ts';
+
+const handler = createMcpHttpHandler(createMcpServer({ name: 'versions', version: '1.0.0', register() {} }));
+
+test('the SDK serves MODERN_PROTOCOL_VERSION: a client pinned to it connects', async () => {
+  const client = await connectLatest(handler);
+  assert.equal(client.getProtocolEra(), 'modern');
+  assert.equal(client.getNegotiatedProtocolVersion(), MODERN_PROTOCOL_VERSION);
+  await client.close();
+});
+
+test("a legacy client negotiates the SDK's latest 2025-era revision", async () => {
+  const client = await connectLegacy(handler);
+  assert.equal(client.getProtocolEra(), 'legacy');
+  assert.equal(client.getNegotiatedProtocolVersion(), LATEST_PROTOCOL_VERSION);
+  await client.close();
+});
+
+test('SUPPORTED_PROTOCOL_VERSIONS lists the modern revision first, then the legacy ones', () => {
+  assert.equal(SUPPORTED_PROTOCOL_VERSIONS[0], MODERN_PROTOCOL_VERSION);
+  assert.ok(SUPPORTED_PROTOCOL_VERSIONS.includes(LATEST_PROTOCOL_VERSION));
+});

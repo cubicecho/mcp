@@ -1,0 +1,42 @@
+{
+  "name": "@cubicecho/mcp-monorepo",
+  "private": true,
+  "description": "Every cubicecho package that speaks the Model Context Protocol, released from one repo against one SDK version.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces",
+    "check": "npm run check:biome && npm run check:types && npm run check:repo",
+    "check:biome": "biome check --write .",
+    "check:types": "npm run check:types --workspaces",
+    "check:repo": "node scripts/check-repo.mjs",
+    "test": "npm test --workspaces",
+    "llms": "npm run llms --workspaces",
+    "docs:check": "agent-docs check && npm run docs:check --workspaces",
+    "release": "multi-semantic-release"
+  },
+  "devDependencies": {
+    "@anolilab/multi-semantic-release": "^4.6.3",
+    "@biomejs/biome": "^2.6.10",
+    "@cubicecho/agent-docs": "^0.2.2",
+    "@modelcontextprotocol/client": "^2.4.0",
+    "@modelcontextprotocol/node": "^2.1.2",
+    "@modelcontextprotocol/server": "^2.4.0",
+    "@semantic-release/changelog": "^6.0.3",
+    "@semantic-release/commit-analyzer": "^13.0.1",
+    "@semantic-release/git": "^10.0.1",
+    "@semantic-release/github": "^12.0.8",
+    "@semantic-release/npm": "^13.1.5",
+    "@semantic-release/release-notes-generator": "^14.1.1",
+    "@types/node": "^24.0.0",
+    "semantic-release": "^25.0.9",
+    "typescript": "^5.9.0",
+    "zod": "^4.2.0"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "packageRules": [
+    {
+      "description": "The MCP SDK moves as one: the root pin and every package's peer range in one PR, so check-repo passes.",
+      "matchPackageNames": ["@modelcontextprotocol/**"],
+      "groupName": "MCP SDK",
+      "rangeStrategy": "bump"
+    }
+  ]
+}

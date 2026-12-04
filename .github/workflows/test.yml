@@ -1,0 +1,47 @@
+name: Test
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npx biome ci .
+
+      # One SDK range across every package, and no protocol dates in source.
+      - name: Repo rules
+        run: npm run check:repo
+
+      - name: Type check
+        run: npm run check:types
+
+      # Every package's MCP tests run on both eras, through @cubicecho/mcp-host/testing.
+      - name: Test
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      - name: Agent docs
+        run: |
+          npm run llms
+          npm run docs:check
+
+      # `--ignore-scripts` because the steps above already wrote dist and llms.txt.
+      - name: The packages ship their agent docs
+        run: |
+          for dir in packages/*/; do
+            (cd "$dir" && npm pack --dry-run --ignore-scripts 2>&1 | tee pack.log && grep -q ' llms.txt$' pack.log && rm pack.log)
+          done

@@ -1,0 +1,68 @@
+# Install and serve
+
+```sh
+npm install @cubicecho/mcp-host @modelcontextprotocol/server @modelcontextprotocol/node zod
+```
+
+`@modelcontextprotocol/client` is needed only for `@cubicecho/mcp-host/testing`, usually as a dev dependency.
+Don't add any other `@modelcontextprotocol/*` package to an app: import what you need from this package, so
+the SDK version is decided in one place (the `cubicecho/mcp` repo).
+
+## Describe the server once
+
+`createMcpServer(options)` returns a factory. Both doors call it for each instance they need: the HTTP door
+once per request, stdio once per connection. So `register` must be cheap. Build a schema, a catalog or a
+client outside it, and only register inside it.
+
+| Option                      |                                                                                |
+| --------------------------- | ------------------------------------------------------------------------------ |
+| `name`, `version`, `title?` | What clients show. Take `version` from your package.json.                      |
+| `instructions?`             | Orientation for the model.                                                     |
+| `capabilities?`             | Only what registrations don't imply. Never list an extension here.             |
+| `extensions?`               | [Extensions](extensions.md), in install order.                                 |
+| `register(server, request)` | Registers tools, resources and prompts. `request.era` is `modern` or `legacy`. |
+
+Extension ids are checked, and every `require` resolved, when `createMcpServer` runs, so a bad set fails at boot.
+
+## HTTP
+
+```ts
+const mcp = createMcpHttpHandler(factory, { maxRequestBodyBytes: 1_048_576 }, (error) => log.error(error));
+app.all('/mcp', express.json({ limit: '1mb' }), mcp);
+// on shutdown, before closing what the tools use:
+await mcp.close();
+```
+
+- **Mount with `app.all`**, not `app.post`. A 2025-era client also sends GET and DELETE, and gets a 405 from
+  the handler, instead of Express's HTML 404.
+- When a body parser ran first, the handler uses `req.body`. Otherwise it reads the stream itself, up to
+  `maxRequestBodyBytes`, and answers 413 beyond it.
+- `mcp.fetch(request)` is the same door for a web `Request`.
+- `mcp.notify.toolsChanged()` (and `promptsChanged`, `resourcesChanged`, `resourceUpdated(uri)`) tells open `subscriptions/listen` streams that a list changed.
+
+Settings (`HTTP_HOST_DEFAULTS`):
+
+| Setting               | Default     |                                                           |
+| --------------------- | ----------- | --------------------------------------------------------- |
+| `legacy`              | `stateless` | `reject` refuses 2025-era clients.                        |
+| `responseMode`        | `auto`      | `json` drops progress and logging sent before the result. |
+| `maxRequestBodyBytes` | 4 MiB       |                                                           |
+| `keepAliveMs`         | 15000       | 0 turns SSE keep-alives off.                              |
+| `maxSubscriptions`    | 1024        |                                                           |
+
+There are no sessions. A 2026-07-28 client carries everything on each request, and a 2025-era client is
+served statelessly. A server that needs 2025 sessions routes with `isLegacyRequest` in front of a handler
+with `legacy: 'reject'`.
+
+## stdio
+
+```ts
+import { serveStdio } from '@cubicecho/mcp-host/stdio';
+
+serveStdio(factory);
+```
+
+## Versions
+
+`SUPPORTED_PROTOCOL_VERSIONS` is every revision a server answers, newest first. Put it on a server card;
+never write protocol dates yourself. `MODERN_PROTOCOL_VERSION` is the 2026-07-28 revision.
