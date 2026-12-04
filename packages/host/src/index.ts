@@ -6,12 +6,15 @@ export type {
   JSONRPCResponse,
   McpRequestContext,
   McpServerFactory,
+  ReadResourceResult,
   RequestId,
+  ResourceLink,
   ServerCapabilities,
   ServerContext,
   StandardSchemaWithJSON,
   Tool,
   ToolAnnotations,
+  ToolCallback,
 } from '@modelcontextprotocol/server';
 export {
   inputRequired,
@@ -21,7 +24,12 @@ export {
   isLegacyRequest,
   isSpecType,
   McpServer,
+  ProtocolError,
+  ProtocolErrorCode,
   ResourceTemplate,
+  SdkError,
+  SdkErrorCode,
+  SdkHttpError,
   specTypeSchemas,
   UriTemplate,
 } from '@modelcontextprotocol/server';

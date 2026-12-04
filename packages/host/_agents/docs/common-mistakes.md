@@ -11,7 +11,8 @@ A 2025-era client sends GET and DELETE to the same path. Mount with `app.all('/m
 
 ## Depending on `@modelcontextprotocol/*` in an app
 
-Import `McpServer`, `ResourceTemplate`, `inputRequired` and the result types from `@cubicecho/mcp-host`. An
+Import `McpServer`, `ResourceTemplate`, `inputRequired`, the result types and the errors (`ProtocolError` with
+`ProtocolErrorCode`, `SdkError`, `SdkHttpError`) from `@cubicecho/mcp-host`. An
 app that names the SDK itself can end up on a second SDK version.
 
 ## An extension in `capabilities.extensions`
