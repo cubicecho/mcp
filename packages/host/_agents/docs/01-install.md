@@ -1,12 +1,15 @@
 # Install and serve
 
 ```sh
-npm install @cubicecho/mcp-host @modelcontextprotocol/server @modelcontextprotocol/node zod
+npm install @cubicecho/mcp-host zod
+npm install -D @modelcontextprotocol/client   # only for @cubicecho/mcp-host/testing
 ```
 
-`@modelcontextprotocol/client` is needed only for `@cubicecho/mcp-host/testing`, usually as a dev dependency.
-Don't add any other `@modelcontextprotocol/*` package to an app: import what you need from this package, so
-the SDK version is decided in one place (the `cubicecho/mcp` repo).
+npm installs the required peers `@modelcontextprotocol/server` and `@modelcontextprotocol/node` itself, at the
+range this package chose, so an app doesn't list them. `@modelcontextprotocol/client` is an optional peer: list
+it only where tests use `/testing`. Don't add any other `@modelcontextprotocol/*` package to an app; import what
+you need from this package, so the SDK version is decided in one place (the `cubicecho/mcp` repo). The one
+exception is a door that keeps its own transport, which imports `@modelcontextprotocol/node` and lists it.
 
 ## Describe the server once
 
