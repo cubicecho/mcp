@@ -36,4 +36,5 @@ export {
   type NodeResponse,
 } from './http.ts';
 export { createMcpServer, type HostRequestContext, type McpServerOptions } from './server.ts';
+export { SESSION_EXTENSION_ID, type SessionMeta, sessionExtension, sessionOf } from './session.ts';
 export { LEGACY_PROTOCOL_VERSIONS, SUPPORTED_PROTOCOL_VERSIONS } from './versions.ts';
