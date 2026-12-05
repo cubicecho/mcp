@@ -33,3 +33,17 @@ test('re-exports the spec type guards a server needs without naming the SDK', as
   assert.equal(host.isSpecType.ElicitResult({ action: 'maybe' }), false);
   assert.equal(host.isJSONRPCResultResponse({ jsonrpc: '2.0', id: 1, result: {} }), true);
 });
+
+test('re-exports the SDK error classes, so an app keeps its JSON-RPC codes', async () => {
+  const host = await import('./index.ts');
+  const error = new host.ProtocolError(host.ProtocolErrorCode.InvalidParams, 'no such folder');
+  assert.equal(error.code, -32602);
+  assert.equal(typeof host.SdkHttpError, 'function');
+  assert.equal(typeof host.SdkErrorCode, 'object');
+});
+
+test('re-exports fromJsonSchema, for a tool whose input schema arrives at run time', async () => {
+  const host = await import('./index.ts');
+  const schema = host.fromJsonSchema({ type: 'object', properties: { q: { type: 'string' } } });
+  assert.equal(typeof schema['~standard'].validate, 'function');
+});

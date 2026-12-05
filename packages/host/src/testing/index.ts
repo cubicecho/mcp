@@ -1,6 +1,9 @@
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { MODERN_PROTOCOL_VERSION, ProtocolEra } from '../consts.ts';
 
+/** The SDK client these helpers return, for typing a test's `client` without naming the SDK. */
+export type { Client };
+
 /** Anything with a web `fetch` face: an `McpHostHandler`, or the SDK's `McpHttpHandler`. */
 export interface FetchTarget {
   /**
@@ -16,7 +19,10 @@ export interface FetchTarget {
 export interface ConnectOptions {
   /** Headers on every request, such as `x-api-key`. */
   headers?: Record<string, string>;
-  /** The URL the client believes it talks to. Only the path is ever seen by the handler. */
+  /**
+   * The absolute URL the client talks to, such as `url.href` for a real port. The default suits an in-process
+   * handler; a target whose `fetch` goes over the network needs the real one.
+   */
   url?: string;
 }
 
