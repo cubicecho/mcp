@@ -1,3 +1,13 @@
+# @cubicecho/mcp-host [1.3.0](https://github.com/cubicecho/mcp/compare/@cubicecho/mcp-host@1.2.0...@cubicecho/mcp-host@1.3.0) (2026-12-05)
+
+
+### Features
+
+* **host:** /testing re-exports the Client type its helpers return ([354a747](https://github.com/cubicecho/mcp/commit/354a747f0ca140f91ef75373b7e5b89b07b3906f))
+* **host:** re-export fromJsonSchema, for tools whose input schema arrives at run time ([141a024](https://github.com/cubicecho/mcp/commit/141a0241356d641ec10ffa8a284f1c2f929db867))
+* **host:** re-export the ContentBlock type ([b7cb0a3](https://github.com/cubicecho/mcp/commit/b7cb0a3e05df963e28d429e4d9acfbee0a119714))
+* **host:** re-export the SDK's error classes and the resource and tool callback types ([a5e6591](https://github.com/cubicecho/mcp/commit/a5e659139fbaf1832ec3b0872600d002f382f364))
+
 # @cubicecho/mcp-host [1.2.0](https://github.com/cubicecho/mcp/compare/@cubicecho/mcp-host@1.1.0...@cubicecho/mcp-host@1.2.0) (2026-12-05)
 
 
