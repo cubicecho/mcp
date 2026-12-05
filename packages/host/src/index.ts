@@ -1,6 +1,7 @@
 export type {
   AuthInfo,
   CallToolResult,
+  ContentBlock,
   ElicitRequest,
   ElicitResult,
   JSONRPCResponse,
