@@ -22,3 +22,8 @@ Listing an installed extension's id there is refused at boot. Set its settings w
 
 Use `SUPPORTED_PROTOCOL_VERSIONS` and `MODERN_PROTOCOL_VERSION` in code, and `connectLatest` / `connectLegacy`
 in tests.
+
+## A key check that refuses `server/discover`
+
+A LAN client asks `server/discover` before it has a key, and reads a 401 as "needs credentials" with no name
+or capabilities. Let `isKeylessDiscover(req)` through, after the body parser (01-install.md).
