@@ -27,6 +27,7 @@ export {
 } from '@modelcontextprotocol/server';
 export { LegacyServing, MODERN_PROTOCOL_VERSION, ProtocolEra, ResponseMode } from './consts.ts';
 export { HTTP_HOST_DEFAULTS, type HttpHostSettings } from './defaults.ts';
+export { isDiscoverRequest, isKeylessDiscover } from './discover.ts';
 export type { ExtensionContext, McpExtension, ToolCall, ToolMiddleware, ToolResult } from './extension.ts';
 export {
   createMcpHttpHandler,

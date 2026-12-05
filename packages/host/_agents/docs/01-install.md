@@ -56,6 +56,34 @@ There are no sessions. A 2026-07-28 client carries everything on each request, a
 served statelessly. A server that needs 2025 sessions routes with `isLegacyRequest` in front of a handler
 with `legacy: 'reject'`.
 
+## A key in front of the door
+
+A client that found the door on the LAN asks `server/discover` before it holds a key, so a key check lets
+that one request through. `isKeylessDiscover(req)` is true only for a single 2026-07-28 `server/discover`
+POST; a 2025-era request, a batch, a GET and every other method still need the key.
+
+```ts
+import { createMcpHttpHandler, isKeylessDiscover } from '@cubicecho/mcp-host';
+
+const mcp = createMcpHttpHandler(factory);
+
+app.all('/mcp', express.json(), async (req, res) => {
+  const isAllowed = keysMatch(keyOf(req), apiKey) || (await isKeylessDiscover(req));
+  if (isAllowed === false) {
+    res.status(401).json({ jsonrpc: '2.0', error: { code: -32000, message: 'Send the key.' }, id: null });
+    return;
+  }
+  await mcp(req, res);
+});
+```
+
+- The check runs after the body parser: it reads `req.body`, and an unparsed body is false.
+- `factory` runs for the key-less request too, so it must not assume a caller. A factory that registers
+  tools only for a caller declares `capabilities` itself, or `server/discover` says the door has none.
+- The answer is what the server declares: versions, capabilities, name and `instructions`. Keep anything
+  private out of those.
+- `isDiscoverRequest(body)` is the body test alone, for a door that classifies the era itself.
+
 ## stdio
 
 ```ts

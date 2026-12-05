@@ -3,6 +3,8 @@ import { createServer, type IncomingMessage, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { after, before, describe, test } from 'node:test';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
+import { MODERN_PROTOCOL_VERSION } from './consts.ts';
+import { isKeylessDiscover } from './discover.ts';
 import { createMcpHttpHandler, type NodeRequest } from './http.ts';
 import { createMcpServer } from './server.ts';
 import { connectLatest, connectLegacy } from './testing/index.ts';
@@ -131,5 +133,72 @@ describe('register sees the Node request', () => {
     await client.close();
     assert.ok(seen.length > 0);
     assert.ok(seen.every((request) => request === undefined));
+  });
+});
+
+describe('a key check that lets isKeylessDiscover through, over real HTTP', () => {
+  const handler = createMcpHttpHandler(factory);
+  let server: Server;
+  let url: URL;
+
+  before(async () => {
+    server = createServer(async (req: NodeRequest & IncomingMessage, res) => {
+      req.body = await readJson(req);
+      const isAllowed = req.headers['x-api-key'] === 'k' || (await isKeylessDiscover(req));
+      if (isAllowed === false) {
+        res.writeHead(401, { 'content-type': 'application/json' }).end('{}');
+        return;
+      }
+      await handler(req, res);
+    });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    url = new URL(`http://127.0.0.1:${(server.address() as AddressInfo).port}/mcp`);
+  });
+
+  after(async () => {
+    await handler.close();
+    await new Promise((resolve) => server.close(resolve));
+  });
+
+  /**
+   * POSTs one 2026-era request without a key.
+   *
+   * @param method - The JSON-RPC method.
+   * @returns The response.
+   */
+  function post(method: string): Promise<Response> {
+    const meta = {
+      'io.modelcontextprotocol/protocolVersion': MODERN_PROTOCOL_VERSION,
+      'io.modelcontextprotocol/clientInfo': { name: 'http-test', version: '1.0.0' },
+      'io.modelcontextprotocol/clientCapabilities': {},
+    };
+    return fetch(url, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        accept: 'application/json, text/event-stream',
+        'mcp-protocol-version': MODERN_PROTOCOL_VERSION,
+        'mcp-method': method,
+      },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params: { _meta: meta } }),
+    });
+  }
+
+  test('answers server/discover without a key', async () => {
+    const response = await post('server/discover');
+    assert.equal(response.status, 200);
+    const answer = (await response.json()) as { result: { _meta: Record<string, { name: string }> } };
+    assert.equal(answer.result._meta['io.modelcontextprotocol/serverInfo']?.name, 'http');
+  });
+
+  test('refuses a tool listing without a key', async () => {
+    assert.equal((await post('tools/list')).status, 401);
+  });
+
+  test('serves a client that sends the key', async () => {
+    const client = new Client({ name: 'http-test', version: '1.0.0' }, { versionNegotiation: { mode: 'auto' } });
+    await client.connect(new StreamableHTTPClientTransport(url, { requestInit: { headers: { 'x-api-key': 'k' } } }));
+    assert.deepEqual((await client.callTool({ name: 'ping' })).content, [{ type: 'text', text: 'pong' }]);
+    await client.close();
   });
 });
