@@ -1,5 +1,11 @@
 # Install and serve
 
+- [Describe the server once](#describe-the-server-once)
+- [HTTP](#http)
+- [A key in front of the door](#a-key-in-front-of-the-door)
+- [stdio](#stdio)
+- [Versions](#versions)
+
 ```sh
 npm install @cubicecho/mcp-host zod
 npm install -D @modelcontextprotocol/client   # only for @cubicecho/mcp-host/testing
