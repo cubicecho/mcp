@@ -1,7 +1,7 @@
 {
   "name": "@cubicecho/mcp-monorepo",
   "private": true,
-  "description": "Every cubicecho package that speaks the Model Context Protocol, released from one repo against one SDK version.",
+  "description": "@cubicecho/mcp-host, and the one place cubicecho pins the Model Context Protocol SDK version.",
   "license": "MIT",
   "type": "module",
   "engines": {

@@ -1,26 +1,27 @@
 <!-- AI agents: read AGENTS.md, and each package's llms.txt and _agents/docs/. -->
 # cubicecho/mcp
 
-Every cubicecho package that speaks the [Model Context Protocol](https://modelcontextprotocol.io/), released
-from one repo against one SDK version. An SDK or spec upgrade is one pull request here, tested across all of
-them on both protocol eras, and then a version bump in each app.
+The home of [`@cubicecho/mcp-host`](https://github.com/cubicecho/mcp/tree/main/packages/host), and the one
+place cubicecho picks its [Model Context Protocol](https://modelcontextprotocol.io/) SDK version. mcp-host
+serves an MCP server on both protocol eras over HTTP or stdio, with extensions as values and two-era test
+clients.
 
-| Package                                                                           |                                                                                                   | Status                                           |
-| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| [`@cubicecho/mcp-host`](https://github.com/cubicecho/mcp/tree/main/packages/host) | Serves an MCP server on both eras over HTTP or stdio; extensions as values; two-era test clients. | here                                             |
-| `@cubicecho/graphql-mcp`                                                          | A GraphQL schema as MCP tools.                                                                    | in `cubicecho/graphql-mcp`, built on mcp-host    |
-| `@cubicecho/agent-mcp-pool`                                                       | A pool of MCP clients.                                                                            | in `cubicecho/agent-mcp-pool`, built on mcp-host |
-| `@cubicecho/mcp-daemon`                                                           | Bridges a stdio client to an HTTP server.                                                         | in `cubicecho/mcp-daemon`, built on mcp-host     |
+The other MCP libs keep their own repos and releases, and build on mcp-host from npm:
 
-Later candidate: `@cubicecho/mcp-discovery`. It doesn't touch the SDK, and it shares `discovery-core` with
-`graphql-mdns-discovery`, so it stays in its own repo for now.
+| Package                     |                                           | Repo                       |
+| --------------------------- | ----------------------------------------- | -------------------------- |
+| `@cubicecho/graphql-mcp`    | A GraphQL schema as MCP tools.            | `cubicecho/graphql-mcp`    |
+| `@cubicecho/agent-mcp-pool` | A pool of MCP clients.                    | `cubicecho/agent-mcp-pool` |
+| `@cubicecho/mcp-daemon`     | Bridges a stdio client to an HTTP server. | `cubicecho/mcp-daemon`     |
 
-Moving those packages into this repo is tracked in [#1](https://github.com/cubicecho/mcp/issues/1). Until then each depends on `@cubicecho/mcp-host` from npm.
+An SDK or spec upgrade lands here first. Once mcp-host is released, each of those repos moves its own
+`@modelcontextprotocol/*` ranges to match, then the apps follow.
 
 ## Rules the repo holds
 
-- Only packages here depend on `@modelcontextprotocol/*`. Apps import what they need from these packages.
-- Every package names each SDK package in the range the root `package.json` pins (`npm run check:repo`).
+- The root `package.json` pins the SDK range. Every package here names each SDK package in that range
+  (`npm run check:repo`), and the libs above follow it.
+- Apps import MCP from mcp-host or the libs above, not from `@modelcontextprotocol/*` directly.
 - No protocol date is written in source. Use `SUPPORTED_PROTOCOL_VERSIONS` and `MODERN_PROTOCOL_VERSION`
   from `@cubicecho/mcp-host`.
 - Every MCP test runs on both eras, through `@cubicecho/mcp-host/testing`.
