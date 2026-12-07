@@ -107,7 +107,7 @@ function install(server: HostMcpServer, extensions: readonly McpExtension[]): vo
     });
   }
   const missing = required.find(({ id }) => {
-    const isInstalled = id in advertised;
+    const isInstalled = Object.hasOwn(advertised, id);
     return isInstalled === false;
   });
   if (missing !== undefined) {

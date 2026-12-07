@@ -180,6 +180,16 @@ describe('createMcpServer, installing extensions', () => {
     assert.throws(() => createMcpServer({ ...base, extensions: [needy] }), /needs "io\.modelcontextprotocol\/tasks"/);
   });
 
+  test('refuses a required id that is only an inherited object key', () => {
+    const needy: McpExtension = {
+      id: 'com.cubicecho/needy',
+      setup(ctx) {
+        ctx.require('toString');
+      },
+    };
+    assert.throws(() => createMcpServer({ ...base, extensions: [needy] }), /needs "toString"/);
+  });
+
   test('accepts a required extension installed in any order', () => {
     const needy: McpExtension = {
       id: 'com.cubicecho/needy',
