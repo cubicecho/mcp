@@ -82,7 +82,7 @@ const EXTENSION_ID = /^[a-z][a-z0-9-]*(\.[a-z0-9-]+)+\/[A-Za-z0-9][\w.-]*$/;
  *
  * @param extensions - The extensions, in install order.
  * @param claimed - Ids already present in the server's `capabilities.extensions`.
- * @throws {Error} Naming the first problem found.
+ * @throws If they can't be installed together, naming the first problem found.
  */
 export function assertInstallable(extensions: readonly McpExtension[], claimed: readonly string[]): void {
   const seen = new Set<string>();

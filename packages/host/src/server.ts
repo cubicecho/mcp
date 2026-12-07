@@ -84,7 +84,7 @@ class HostMcpServer extends McpServer {
  *
  * @param server - The server, before the app registers anything.
  * @param extensions - The extensions, in install order.
- * @throws {Error} When an extension requires one that isn't installed.
+ * @throws If an extension requires one that isn't installed.
  */
 function install(server: HostMcpServer, extensions: readonly McpExtension[]): void {
   const advertised: Record<string, JSONObject> = {};
@@ -123,7 +123,7 @@ function install(server: HostMcpServer, extensions: readonly McpExtension[]): vo
  *
  * @param options - The server's identity, extensions and registrations.
  * @returns A factory for `createMcpHttpHandler` or `serveStdio`.
- * @throws {Error} When the extensions can't be installed together.
+ * @throws If the extensions can't be installed together.
  */
 export function createMcpServer(options: McpServerOptions): McpServerFactory {
   const { name, version, title, instructions, capabilities, extensions = [], register } = options;
