@@ -20,9 +20,11 @@ for (const [era, connect] of BOTH_ERAS) {
 
 | Function                                   |                                                           |
 | ------------------------------------------ | --------------------------------------------------------- |
-| `connectLatest(handler, options?)`         | Pins 2026-07-28. It fails if the server doesn't offer it. |
+| `connectModern(handler, options?)`         | Pins 2026-07-28. It fails if the server doesn't offer it. |
 | `connectLegacy(handler, options?)`         | The 2025-era `initialize` handshake.                      |
 | `connectInProcess(handler, era, options?)` | Either, by `ProtocolEra`.                                 |
+
+`connectLatest` is the old name for `connectModern`. It still works, but is deprecated.
 
 `options.headers` go on every request. To go through a real port (auth in Express middleware, `req.ip`, a
 route in front of the handler), pass a target that fetches over the network and the absolute URL:

@@ -4,14 +4,14 @@ import { LATEST_PROTOCOL_VERSION } from '@modelcontextprotocol/server';
 import { MODERN_PROTOCOL_VERSION, ProtocolEra } from './consts.ts';
 import { createMcpHttpHandler } from './http.ts';
 import { createMcpServer } from './server.ts';
-import { connectLatest, connectLegacy } from './testing/index.ts';
+import { connectLatest, connectLegacy, connectModern } from './testing/index.ts';
 import { SUPPORTED_PROTOCOL_VERSIONS } from './versions.ts';
 
 const handler = createMcpHttpHandler(createMcpServer({ name: 'versions', version: '1.0.0', register() {} }));
 
 describe('protocol versions', () => {
   test('connects a client pinned to MODERN_PROTOCOL_VERSION', async () => {
-    const client = await connectLatest(handler);
+    const client = await connectModern(handler);
     assert.equal(client.getProtocolEra(), ProtocolEra.Modern);
     assert.equal(client.getNegotiatedProtocolVersion(), MODERN_PROTOCOL_VERSION);
     await client.close();
@@ -50,5 +50,11 @@ describe('the package entry', () => {
     const host = await import('./index.ts');
     const schema = host.fromJsonSchema({ type: 'object', properties: { q: { type: 'string' } } });
     assert.equal(typeof schema['~standard'].validate, 'function');
+  });
+});
+
+describe('connectLatest', () => {
+  test('still connects, as the deprecated name for connectModern', () => {
+    assert.equal(connectLatest, connectModern);
   });
 });

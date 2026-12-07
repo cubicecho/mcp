@@ -8,7 +8,7 @@ import { isKeylessDiscover } from './discover.ts';
 import { createMcpHttpHandler, type NodeRequest } from './http.ts';
 import { createMcpServer } from './server.ts';
 import { modernRequest } from './test-helpers.ts';
-import { connectLatest, connectLegacy } from './testing/index.ts';
+import { connectLegacy, connectModern } from './testing/index.ts';
 
 const factory = createMcpServer({
   name: 'http',
@@ -106,7 +106,7 @@ describe('createMcpHttpHandler settings', () => {
 
   test("serves modern clients and refuses 2025-era ones with legacy: 'reject'", async () => {
     const handler = createMcpHttpHandler(factory, { legacy: LegacyServing.Reject });
-    const modern = await connectLatest(handler);
+    const modern = await connectModern(handler);
     assert.equal(modern.getProtocolEra(), ProtocolEra.Modern);
     await modern.close();
     await assert.rejects(connectLegacy(handler));
@@ -156,7 +156,7 @@ describe("register's request.nodeRequest", () => {
   });
 
   test('is undefined through fetch', async () => {
-    const client = await connectLatest(handler);
+    const client = await connectModern(handler);
     await client.callTool({ name: 'ping' });
     await client.close();
     assert.ok(seen.length > 0);
