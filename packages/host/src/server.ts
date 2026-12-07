@@ -13,7 +13,7 @@ import { currentNodeRequest, type NodeRequest } from './http.ts';
 
 /** What `register` is told about the instance it fills. */
 export interface HostRequestContext extends McpRequestContext {
-  /** The Node request, with what the framework attached, when the HTTP door's Node face is serving. */
+  /** The Node request, with what the framework attached, when the HTTP handler's Node face is serving. */
   nodeRequest?: NodeRequest;
 }
 
@@ -53,7 +53,7 @@ class HostMcpServer extends McpServer {
    *
    * @param middleware - The middleware; the first added runs outermost.
    */
-  addToolMiddleware(middleware: ToolMiddleware): void {
+  wrapTool(middleware: ToolMiddleware): void {
     this.#toolMiddleware.push(middleware);
   }
 
@@ -100,7 +100,7 @@ function install(server: HostMcpServer, extensions: readonly McpExtension[]): vo
         required.push({ by: extension.id, id });
       },
       setRequestHandler,
-      wrapTool: (middleware) => server.addToolMiddleware(middleware),
+      wrapTool: (middleware) => server.wrapTool(middleware),
       mcp: server,
     });
   }

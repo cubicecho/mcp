@@ -2,7 +2,7 @@
 
 - [Describe the server once](#describe-the-server-once)
 - [HTTP](#http)
-- [A key in front of the door](#a-key-in-front-of-the-door)
+- [A key in front of the handler](#a-key-in-front-of-the-handler)
 - [stdio](#stdio)
 - [Versions](#versions)
 
@@ -15,11 +15,11 @@ npm installs the required peers `@modelcontextprotocol/server` and `@modelcontex
 range this package chose, so an app doesn't list them. `@modelcontextprotocol/client` is an optional peer: list
 it only where tests use `/testing`. Don't add any other `@modelcontextprotocol/*` package to an app; import what
 you need from this package, so the SDK version is decided in one place (the `cubicecho/mcp` repo). The one
-exception is a door that keeps its own transport, which imports `@modelcontextprotocol/node` and lists it.
+exception is an app that keeps its own transport, which imports `@modelcontextprotocol/node` and lists it.
 
 ## Describe the server once
 
-`createMcpServer(options)` returns a factory. Both doors call it for each instance they need: the HTTP door
+`createMcpServer(options)` returns a factory. Both transports call it for each instance they need: the HTTP handler
 once per request, stdio once per connection. So `register` must be cheap. Build a schema, a catalog or a
 client outside it, and only register inside it.
 
@@ -48,7 +48,7 @@ await mcp.close();
   the handler, instead of Express's HTML 404.
 - When a body parser ran first, the handler uses `req.body`. Otherwise it reads the stream itself, up to
   `maxRequestBodyBytes`, and answers 413 beyond it.
-- `mcp.fetch(request)` is the same door for a web `Request`.
+- `mcp.fetch(request)` is the same handler for a web `Request`.
 - `mcp.notify.toolsChanged()` (and `promptsChanged`, `resourcesChanged`, `resourceUpdated(uri)`) tells open `subscriptions/listen` streams that a list changed.
 
 Settings (`HTTP_HOST_DEFAULTS`):
@@ -65,9 +65,9 @@ There are no sessions. A 2026-07-28 client carries everything on each request, a
 served statelessly. A server that needs 2025 sessions routes with `isLegacyRequest` in front of a handler
 with `legacy: 'reject'`.
 
-## A key in front of the door
+## A key in front of the handler
 
-A client that found the door on the LAN asks `server/discover` before it holds a key, so a key check lets
+A client that found the server on the LAN asks `server/discover` before it holds a key, so a key check lets
 that one request through. `isKeylessDiscover(req)` is true only for a single 2026-07-28 `server/discover`
 POST; a 2025-era request, a batch, a GET and every other method still need the key.
 
@@ -88,10 +88,10 @@ app.all('/mcp', express.json(), async (req, res) => {
 
 - The check runs after the body parser: it reads `req.body`, and an unparsed body is false.
 - `factory` runs for the key-less request too, so it must not assume a caller. A factory that registers
-  tools only for a caller declares `capabilities` itself, or `server/discover` says the door has none.
+  tools only for a caller declares `capabilities` itself, or `server/discover` says the server has none.
 - The answer is what the server declares: versions, capabilities, name and `instructions`. Keep anything
   private out of those.
-- `isDiscoverRequest(body)` is the body test alone, for a door that classifies the era itself.
+- `isDiscoverRequest(body)` is the body test alone, for an app that classifies the era itself.
 
 ## stdio
 

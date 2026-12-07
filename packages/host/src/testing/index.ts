@@ -15,7 +15,7 @@ export interface FetchTarget {
   fetch(request: Request): Promise<Response>;
 }
 
-/** How the test client reaches the door. */
+/** How the test client reaches the handler. */
 export interface ConnectOptions {
   /** Headers on every request, such as `x-api-key`. */
   headers?: Record<string, string>;

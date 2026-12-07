@@ -1,6 +1,6 @@
 import { LegacyServing, ResponseMode } from './consts.ts';
 
-/** The HTTP door's tunables. */
+/** The HTTP handler's tunables. */
 export interface HttpHostSettings {
   /** Whether 2025-era clients are served. `stateless` serves them per request; `reject` refuses them. */
   legacy: LegacyServing;
@@ -14,7 +14,7 @@ export interface HttpHostSettings {
   maxSubscriptions: number;
 }
 
-/** The HTTP door's settings; override members with `createMcpHttpHandler`'s second argument. */
+/** The HTTP handler's settings; override members with `createMcpHttpHandler`'s second argument. */
 export const HTTP_HOST_DEFAULTS: Readonly<HttpHostSettings> = Object.freeze({
   legacy: LegacyServing.Stateless,
   responseMode: ResponseMode.Auto,
