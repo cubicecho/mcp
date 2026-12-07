@@ -1,3 +1,10 @@
+## @cubicecho/mcp-host [1.3.1](https://github.com/cubicecho/mcp/compare/@cubicecho/mcp-host@1.3.0...@cubicecho/mcp-host@1.3.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* **host:** say how to fix a repeated or missing extension ([b9e9192](https://github.com/cubicecho/mcp/commit/b9e9192308386cc34edb1ea425e3e2e3c49b4d6e))
+
 # @cubicecho/mcp-host [1.3.0](https://github.com/cubicecho/mcp/compare/@cubicecho/mcp-host@1.2.0...@cubicecho/mcp-host@1.3.0) (2026-12-05)
 
 
