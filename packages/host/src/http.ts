@@ -14,7 +14,7 @@ export type NodeResponse = Parameters<ReturnType<typeof toNodeHandler>>[1];
 const nodeRequests = new AsyncLocalStorage<NodeRequest>();
 
 /**
- * The Node request the HTTP door is serving, with what the framework attached (`req.ip`, `req.user`).
+ * The Node request the HTTP handler is serving, with what the framework attached (`req.ip`, `req.user`).
  * `createMcpServer` passes it to `register` as `request.nodeRequest`; a hand-written factory calls this.
  *
  * @returns The request, or `undefined` outside the Node face (`fetch`, stdio).
@@ -24,7 +24,7 @@ export function currentNodeRequest(): NodeRequest | undefined {
 }
 
 /**
- * The `/mcp` door: call it as `(req, res)` from Express (`app.all('/mcp', handler)`) or `node:http`,
+ * The `/mcp` handler: call it as `(req, res)` from Express (`app.all('/mcp', handler)`) or `node:http`,
  * or use `fetch` where the runtime speaks web `Request`s.
  */
 export interface McpHostHandler {
@@ -36,7 +36,7 @@ export interface McpHostHandler {
    * @returns When the response has been written.
    */
   (req: NodeRequest, res: NodeResponse): Promise<void>;
-  /** The same door for a web `Request`. */
+  /** The same handler for a web `Request`. */
   readonly fetch: McpHttpHandler['fetch'];
   /** Publishes list and resource changes to open `subscriptions/listen` streams. */
   readonly notify: McpHttpHandler['notify'];
@@ -49,7 +49,7 @@ export interface McpHostHandler {
 }
 
 /**
- * Builds the HTTP door for a server. 2026-07-28 clients are served per request; 2025-era clients
+ * Builds the HTTP handler for a server. 2026-07-28 clients are served per request; 2025-era clients
  * are served statelessly from the same factory unless `legacy: 'reject'`.
  *
  * @param factory - From `createMcpServer`.

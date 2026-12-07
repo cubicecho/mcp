@@ -5,6 +5,7 @@ import * as z from 'zod/v4';
 import type { McpExtension } from './extension.ts';
 import { createMcpHttpHandler } from './http.ts';
 import { createMcpServer, type McpServerOptions } from './server.ts';
+import { textOf } from './test-helpers.ts';
 import { BOTH_ERAS } from './testing/index.ts';
 
 const text = (value: string) => ({ content: [{ type: 'text' as const, text: value }] });
@@ -28,8 +29,7 @@ function bracket(tag: string, settings?: { tag: string }): McpExtension {
         if (isInputRequiredResult(result)) {
           return result;
         }
-        const inner = result.content.map((block) => (block.type === 'text' ? block.text : ''));
-        return text(`${tag}(${inner.join('')})`);
+        return text(`${tag}(${textOf(result.content)})`);
       });
     },
   };
@@ -152,25 +152,25 @@ for (const [era, connect] of BOTH_ERAS) {
   });
 }
 
-describe('createMcpServer refuses extensions that cannot be installed', () => {
+describe('createMcpServer, installing extensions', () => {
   const register = () => {};
   const base = { name: 'test', version: '1.0.0', register };
 
-  test('an id without a reverse-DNS prefix', () => {
+  test('refuses an id without a reverse-DNS prefix', () => {
     const bare: McpExtension = { id: 'tasks', setup() {} };
     assert.throws(() => createMcpServer({ ...base, extensions: [bare] }), /reverse-DNS prefix/);
   });
 
-  test('the same id twice', () => {
+  test('refuses the same id twice', () => {
     assert.throws(() => createMcpServer({ ...base, extensions: [bracket('a'), bracket('a')] }), /installed twice/);
   });
 
-  test('an id the capabilities already claim', () => {
+  test('refuses an id the capabilities already claim', () => {
     const capabilities = { extensions: { 'com.cubicecho/a': {} } };
     assert.throws(() => createMcpServer({ ...base, capabilities, extensions: [bracket('a')] }), /ctx\.capability/);
   });
 
-  test('a required extension that is missing, at boot', () => {
+  test('refuses a missing required extension, at boot', () => {
     const needy: McpExtension = {
       id: 'com.cubicecho/needy',
       setup(ctx) {
@@ -180,7 +180,7 @@ describe('createMcpServer refuses extensions that cannot be installed', () => {
     assert.throws(() => createMcpServer({ ...base, extensions: [needy] }), /needs "io\.modelcontextprotocol\/tasks"/);
   });
 
-  test('a required extension that is installed, in any order', () => {
+  test('accepts a required extension installed in any order', () => {
     const needy: McpExtension = {
       id: 'com.cubicecho/needy',
       setup(ctx) {

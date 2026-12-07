@@ -3,6 +3,7 @@ import { describe, test } from 'node:test';
 import { createMcpHttpHandler } from './http.ts';
 import { createMcpServer } from './server.ts';
 import { SESSION_EXTENSION_ID, sessionExtension, sessionOf } from './session.ts';
+import { textOf } from './test-helpers.ts';
 import { BOTH_ERAS } from './testing/index.ts';
 
 /**
@@ -36,7 +37,7 @@ for (const [era, connect] of BOTH_ERAS) {
       const client = await connect(serve());
       const whose = async (_meta?: Record<string, unknown>) => {
         const result = await client.callTool({ name: 'whose', ...(_meta === undefined ? {} : { _meta }) });
-        return result.content.map((block) => (block.type === 'text' ? block.text : '')).join('');
+        return textOf(result.content);
       };
       assert.equal(await whose({ [SESSION_EXTENSION_ID]: { id: ' chat-7 ' } }), 'chat-7');
       assert.equal(await whose(), 'none');

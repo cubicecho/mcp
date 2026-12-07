@@ -13,7 +13,7 @@ import { currentNodeRequest, type NodeRequest } from './http.ts';
 
 /** What `register` is told about the instance it fills. */
 export interface HostRequestContext extends McpRequestContext {
-  /** The Node request, with what the framework attached, when the HTTP door's Node face is serving. */
+  /** The Node request, with what the framework attached, when the HTTP handler's Node face is serving. */
   nodeRequest?: NodeRequest;
 }
 
@@ -53,10 +53,12 @@ class HostMcpServer extends McpServer {
    *
    * @param middleware - The middleware; the first added runs outermost.
    */
-  addToolMiddleware(middleware: ToolMiddleware): void {
+  wrapTool(middleware: ToolMiddleware): void {
     this.#toolMiddleware.push(middleware);
   }
 
+  // Typed loosely on purpose: TypeScript can't implement the SDK's overloads exactly, so the field's type keeps
+  // callers checked while the arguments pass through unchanged.
   override registerTool: McpServer['registerTool'] = (
     name: string,
     config: object,
@@ -64,7 +66,8 @@ class HostMcpServer extends McpServer {
   ): RegisteredTool => {
     const middleware = this.#toolMiddleware;
     const wrapped = async (...params: ToolCallbackParams): Promise<ToolResult> => {
-      const [args, ctx] = params.length === 2 ? params : [undefined, params[0]];
+      const hasArgs = params.length === 2;
+      const [args, ctx] = hasArgs ? params : [undefined, params[0]];
       const runFrom = async (index: number): Promise<ToolResult> => {
         const current = middleware[index];
         if (current === undefined) {
@@ -83,7 +86,7 @@ class HostMcpServer extends McpServer {
  *
  * @param server - The server, before the app registers anything.
  * @param extensions - The extensions, in install order.
- * @throws {Error} When an extension requires one that isn't installed.
+ * @throws If an extension requires one that isn't installed.
  */
 function install(server: HostMcpServer, extensions: readonly McpExtension[]): void {
   const advertised: Record<string, JSONObject> = {};
@@ -99,15 +102,21 @@ function install(server: HostMcpServer, extensions: readonly McpExtension[]): vo
         required.push({ by: extension.id, id });
       },
       setRequestHandler,
-      wrapTool: (middleware) => server.addToolMiddleware(middleware),
+      wrapTool: (middleware) => server.wrapTool(middleware),
       mcp: server,
     });
   }
-  const missing = required.find(({ id }) => id in advertised === false);
+  const missing = required.find(({ id }) => {
+    const isInstalled = id in advertised;
+    return isInstalled === false;
+  });
   if (missing !== undefined) {
-    throw new Error(`Extension "${missing.by}" needs "${missing.id}", which this server doesn't install.`);
+    throw new Error(
+      `Extension "${missing.by}" needs "${missing.id}", which this server doesn't install. Add it to \`extensions\`.`,
+    );
   }
-  if (extensions.length > 0) {
+  const hasExtensions = extensions.length > 0;
+  if (hasExtensions) {
     server.server.registerCapabilities({ extensions: advertised });
   }
 }
@@ -118,7 +127,7 @@ function install(server: HostMcpServer, extensions: readonly McpExtension[]): vo
  *
  * @param options - The server's identity, extensions and registrations.
  * @returns A factory for `createMcpHttpHandler` or `serveStdio`.
- * @throws {Error} When the extensions can't be installed together.
+ * @throws If the extensions can't be installed together.
  */
 export function createMcpServer(options: McpServerOptions): McpServerFactory {
   const { name, version, title, instructions, capabilities, extensions = [], register } = options;

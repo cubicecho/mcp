@@ -8,7 +8,7 @@ const DISCOVER_METHOD = 'server/discover';
 const POST = 'POST';
 
 /** Where a rebuilt request points; the SDK reads only its method, headers and body. */
-const PLACEHOLDER_ORIGIN = 'http://door';
+const PLACEHOLDER_ORIGIN = 'http://mcp-host';
 
 /**
  * Whether a parsed body asks only for `server/discover`.
@@ -23,7 +23,7 @@ export function isDiscoverRequest(body: unknown): boolean {
 
 /**
  * Whether a key check should let a request through without a key: a single 2026-07-28 `server/discover` POST.
- * mDNS sends clients to the door to ask what it is before they hold a key, and the answer is only what the server
+ * mDNS sends clients to the server to ask what it is before they hold a key, and the answer is only what the server
  * declares (versions, capabilities, name, `instructions`), so keep anything private out of those.
  *
  * @param req - The request, with `body` already parsed (`express.json()` ran first).

@@ -10,7 +10,5 @@ export const LEGACY_PROTOCOL_VERSIONS: readonly string[] = Object.freeze([...SDK
  */
 export const SUPPORTED_PROTOCOL_VERSIONS: readonly string[] = Object.freeze([
   MODERN_PROTOCOL_VERSION,
-  ...SDK_LEGACY_VERSIONS,
+  ...LEGACY_PROTOCOL_VERSIONS,
 ]);
-
-export { MODERN_PROTOCOL_VERSION };

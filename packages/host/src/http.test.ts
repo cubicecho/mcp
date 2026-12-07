@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
-import { createServer, type IncomingMessage, type Server } from 'node:http';
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { after, before, describe, test } from 'node:test';
+import { after, before, beforeEach, describe, test } from 'node:test';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
-import { MODERN_PROTOCOL_VERSION } from './consts.ts';
+import { LegacyServing, ProtocolEra } from './consts.ts';
 import { isKeylessDiscover } from './discover.ts';
 import { createMcpHttpHandler, type NodeRequest } from './http.ts';
 import { createMcpServer } from './server.ts';
+import { modernRequest } from './test-helpers.ts';
 import { connectLatest, connectLegacy } from './testing/index.ts';
 
 const factory = createMcpServer({
@@ -32,29 +33,56 @@ async function readJson(req: IncomingMessage): Promise<unknown> {
   return raw === '' ? undefined : JSON.parse(raw);
 }
 
+/** A real HTTP server on a free local port. */
+interface Listening {
+  /** Its `/mcp` URL. */
+  url: URL;
+  /**
+   * Stops listening.
+   *
+   * @returns When the server has closed.
+   */
+  close(): Promise<void>;
+}
+
+/**
+ * Listens on a free local port and parses each JSON body, as `express.json()` does, before `serve` runs.
+ *
+ * @param serve - Answers the request once its body is parsed.
+ * @returns The URL and a way to stop.
+ */
+async function listenBehindBodyParser(
+  serve: (req: NodeRequest & IncomingMessage, res: ServerResponse) => Promise<void>,
+): Promise<Listening> {
+  const server = createServer(async (req: NodeRequest & IncomingMessage, res) => {
+    req.body = await readJson(req);
+    await serve(req, res);
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const { port } = server.address() as AddressInfo;
+  return {
+    url: new URL(`http://127.0.0.1:${port}/mcp`),
+    close: () => new Promise((resolve) => server.close(() => resolve())),
+  };
+}
+
 describe('createMcpHttpHandler behind a body parser, over real HTTP', () => {
   const handler = createMcpHttpHandler(factory);
-  let server: Server;
-  let url: URL;
+  let listening: Listening;
 
   before(async () => {
-    server = createServer(async (req: NodeRequest & IncomingMessage, res) => {
-      req.body = await readJson(req);
-      await handler(req, res);
-    });
-    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
-    url = new URL(`http://127.0.0.1:${(server.address() as AddressInfo).port}/mcp`);
+    listening = await listenBehindBodyParser(handler);
   });
 
   after(async () => {
     await handler.close();
-    await new Promise((resolve) => server.close(resolve));
+    await listening.close();
   });
 
   for (const mode of ['auto', 'legacy'] as const) {
     test(`serves a ${mode} client from the pre-parsed body`, async () => {
       const client = new Client({ name: 'http-test', version: '1.0.0' }, { versionNegotiation: { mode } });
-      await client.connect(new StreamableHTTPClientTransport(url));
+      await client.connect(new StreamableHTTPClientTransport(listening.url));
       assert.deepEqual((await client.callTool({ name: 'ping' })).content, [{ type: 'text', text: 'pong' }]);
       await client.close();
     });
@@ -76,17 +104,17 @@ describe('createMcpHttpHandler settings', () => {
     await handler.close();
   });
 
-  test("legacy: 'reject' serves modern clients and refuses 2025-era ones", async () => {
-    const handler = createMcpHttpHandler(factory, { legacy: 'reject' });
+  test("serves modern clients and refuses 2025-era ones with legacy: 'reject'", async () => {
+    const handler = createMcpHttpHandler(factory, { legacy: LegacyServing.Reject });
     const modern = await connectLatest(handler);
-    assert.equal(modern.getProtocolEra(), 'modern');
+    assert.equal(modern.getProtocolEra(), ProtocolEra.Modern);
     await modern.close();
     await assert.rejects(connectLegacy(handler));
     await handler.close();
   });
 });
 
-describe('register sees the Node request', () => {
+describe("register's request.nodeRequest", () => {
   const seen: unknown[] = [];
   const handler = createMcpHttpHandler(
     createMcpServer({
@@ -99,35 +127,35 @@ describe('register sees the Node request', () => {
     }),
   );
   const served: unknown[] = [];
-  let server: Server;
-  let url: URL;
+  let listening: Listening;
 
   before(async () => {
-    server = createServer(async (req: NodeRequest & IncomingMessage, res) => {
-      req.body = await readJson(req);
+    listening = await listenBehindBodyParser(async (req, res) => {
       served.push(req);
       await handler(req, res);
     });
-    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
-    url = new URL(`http://127.0.0.1:${(server.address() as AddressInfo).port}/mcp`);
   });
 
   after(async () => {
     await handler.close();
-    await new Promise((resolve) => server.close(resolve));
+    await listening.close();
   });
 
-  test('the same object the framework handed the handler, on the Node face', async () => {
+  beforeEach(() => {
+    seen.length = 0;
+    served.length = 0;
+  });
+
+  test('is the object the framework handed the handler, on the Node face', async () => {
     const client = new Client({ name: 'http-test', version: '1.0.0' }, { versionNegotiation: { mode: 'auto' } });
-    await client.connect(new StreamableHTTPClientTransport(url));
+    await client.connect(new StreamableHTTPClientTransport(listening.url));
     await client.callTool({ name: 'ping' });
     await client.close();
     const isKnown = seen.length > 0 && seen.every((request) => served.includes(request));
     assert.ok(isKnown);
   });
 
-  test('nothing through fetch', async () => {
-    seen.length = 0;
+  test('is undefined through fetch', async () => {
     const client = await connectLatest(handler);
     await client.callTool({ name: 'ping' });
     await client.close();
@@ -138,12 +166,10 @@ describe('register sees the Node request', () => {
 
 describe('a key check that lets isKeylessDiscover through, over real HTTP', () => {
   const handler = createMcpHttpHandler(factory);
-  let server: Server;
-  let url: URL;
+  let listening: Listening;
 
   before(async () => {
-    server = createServer(async (req: NodeRequest & IncomingMessage, res) => {
-      req.body = await readJson(req);
+    listening = await listenBehindBodyParser(async (req, res) => {
       const isAllowed = req.headers['x-api-key'] === 'k' || (await isKeylessDiscover(req));
       if (isAllowed === false) {
         res.writeHead(401, { 'content-type': 'application/json' }).end('{}');
@@ -151,13 +177,11 @@ describe('a key check that lets isKeylessDiscover through, over real HTTP', () =
       }
       await handler(req, res);
     });
-    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
-    url = new URL(`http://127.0.0.1:${(server.address() as AddressInfo).port}/mcp`);
   });
 
   after(async () => {
     await handler.close();
-    await new Promise((resolve) => server.close(resolve));
+    await listening.close();
   });
 
   /**
@@ -167,21 +191,8 @@ describe('a key check that lets isKeylessDiscover through, over real HTTP', () =
    * @returns The response.
    */
   function post(method: string): Promise<Response> {
-    const meta = {
-      'io.modelcontextprotocol/protocolVersion': MODERN_PROTOCOL_VERSION,
-      'io.modelcontextprotocol/clientInfo': { name: 'http-test', version: '1.0.0' },
-      'io.modelcontextprotocol/clientCapabilities': {},
-    };
-    return fetch(url, {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        accept: 'application/json, text/event-stream',
-        'mcp-protocol-version': MODERN_PROTOCOL_VERSION,
-        'mcp-method': method,
-      },
-      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params: { _meta: meta } }),
-    });
+    const { headers, body } = modernRequest(method);
+    return fetch(listening.url, { method: 'POST', headers, body: JSON.stringify(body) });
   }
 
   test('answers server/discover without a key', async () => {
@@ -197,7 +208,9 @@ describe('a key check that lets isKeylessDiscover through, over real HTTP', () =
 
   test('serves a client that sends the key', async () => {
     const client = new Client({ name: 'http-test', version: '1.0.0' }, { versionNegotiation: { mode: 'auto' } });
-    await client.connect(new StreamableHTTPClientTransport(url, { requestInit: { headers: { 'x-api-key': 'k' } } }));
+    await client.connect(
+      new StreamableHTTPClientTransport(listening.url, { requestInit: { headers: { 'x-api-key': 'k' } } }),
+    );
     assert.deepEqual((await client.callTool({ name: 'ping' })).content, [{ type: 'text', text: 'pong' }]);
     await client.close();
   });

@@ -74,6 +74,7 @@ export interface McpExtension {
   setup(ctx: ExtensionContext): void;
 }
 
+/** A usable extension id: a lowercase reverse-DNS prefix, a slash, and a name, like `com.cubicecho/session`. */
 const EXTENSION_ID = /^[a-z][a-z0-9-]*(\.[a-z0-9-]+)+\/[A-Za-z0-9][\w.-]*$/;
 
 /**
@@ -82,7 +83,7 @@ const EXTENSION_ID = /^[a-z][a-z0-9-]*(\.[a-z0-9-]+)+\/[A-Za-z0-9][\w.-]*$/;
  *
  * @param extensions - The extensions, in install order.
  * @param claimed - Ids already present in the server's `capabilities.extensions`.
- * @throws {Error} Naming the first problem found.
+ * @throws If they can't be installed together, naming the first problem found.
  */
 export function assertInstallable(extensions: readonly McpExtension[], claimed: readonly string[]): void {
   const seen = new Set<string>();
@@ -92,7 +93,7 @@ export function assertInstallable(extensions: readonly McpExtension[], claimed: 
       throw new Error(`Extension id "${id}" needs a reverse-DNS prefix and a name, like "com.cubicecho/${id}".`);
     }
     if (seen.has(id)) {
-      throw new Error(`Extension "${id}" is installed twice.`);
+      throw new Error(`Extension "${id}" is installed twice. Remove one of them from \`extensions\`.`);
     }
     if (claimed.includes(id)) {
       throw new Error(`Extension "${id}" is also in capabilities.extensions. Set its settings with ctx.capability.`);
