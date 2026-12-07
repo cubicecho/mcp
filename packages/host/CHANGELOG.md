@@ -1,3 +1,10 @@
+# @cubicecho/mcp-host [1.4.0](https://github.com/cubicecho/mcp/compare/@cubicecho/mcp-host@1.3.1...@cubicecho/mcp-host@1.4.0) (2026-12-07)
+
+
+### Features
+
+* **host:** connectModern, named for the era it connects in ([8646bd5](https://github.com/cubicecho/mcp/commit/8646bd5736bd7119567126db5121c4a699546a02))
+
 ## @cubicecho/mcp-host [1.3.1](https://github.com/cubicecho/mcp/compare/@cubicecho/mcp-host@1.3.0...@cubicecho/mcp-host@1.3.1) (2026-12-07)
 
 
