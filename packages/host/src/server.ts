@@ -111,7 +111,9 @@ function install(server: HostMcpServer, extensions: readonly McpExtension[]): vo
     return isInstalled === false;
   });
   if (missing !== undefined) {
-    throw new Error(`Extension "${missing.by}" needs "${missing.id}", which this server doesn't install.`);
+    throw new Error(
+      `Extension "${missing.by}" needs "${missing.id}", which this server doesn't install. Add it to \`extensions\`.`,
+    );
   }
   const hasExtensions = extensions.length > 0;
   if (hasExtensions) {

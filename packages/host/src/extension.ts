@@ -93,7 +93,7 @@ export function assertInstallable(extensions: readonly McpExtension[], claimed: 
       throw new Error(`Extension id "${id}" needs a reverse-DNS prefix and a name, like "com.cubicecho/${id}".`);
     }
     if (seen.has(id)) {
-      throw new Error(`Extension "${id}" is installed twice.`);
+      throw new Error(`Extension "${id}" is installed twice. Remove one of them from \`extensions\`.`);
     }
     if (claimed.includes(id)) {
       throw new Error(`Extension "${id}" is also in capabilities.extensions. Set its settings with ctx.capability.`);
