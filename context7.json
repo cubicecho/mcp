@@ -2,14 +2,14 @@
   "$schema": "https://context7.com/schema/context7.json",
   "projectTitle": "cubicecho/mcp",
   "description": "cubicecho's Model Context Protocol packages: @cubicecho/mcp-host serves an MCP server on both the 2026-07-28 and 2025 protocol eras over HTTP or stdio, with extensions as plain values and two-era test clients.",
-  "folders": ["packages/host/_agents/docs"],
+  "folders": ["_agents/docs"],
   "excludeFolders": ["dist", "node_modules", "coverage"],
   "excludeFiles": ["README.md", "CHANGELOG.md"],
   "rules": [
     "Import McpServer, ResourceTemplate, inputRequired and the result types from @cubicecho/mcp-host; never depend on @modelcontextprotocol/* in an app.",
     "register runs per HTTP request: build schemas and clients outside it.",
     "Mount the handler with app.all('/mcp', ...), not app.post.",
-    "Never write protocol dates; use SUPPORTED_PROTOCOL_VERSIONS, and connectLatest / connectLegacy in tests."
+    "Never write protocol dates; use SUPPORTED_PROTOCOL_VERSIONS, and connectModern / connectLegacy in tests."
   ],
   "previousVersions": []
 }

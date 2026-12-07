@@ -14,10 +14,9 @@ concurrency:
 jobs:
   release:
     runs-on: ubuntu-latest
-    # Held until the repository variable RELEASES_ENABLED is 'true'. It goes on after each package was
-    # published once by hand and has a trusted publisher naming exactly `release.yml`: semantic-release
-    # pushes the tag before it publishes, so a publish that fails leaves a version that is not on npm.
-    # A package moved in from another repo is already on npm, so it only needs its trusted publisher moved.
+    # Held until the repository variable RELEASES_ENABLED is 'true', which needs npm's trusted publisher to
+    # name exactly `release.yml`: semantic-release pushes the tag before it publishes, so a publish that
+    # fails leaves a version that is not on npm.
     if: >-
       vars.RELEASES_ENABLED == 'true' &&
       github.event.workflow_run.conclusion == 'success' &&
@@ -49,10 +48,9 @@ jobs:
       - name: Build
         run: npm run build
 
-      # Releases each package from the commits under its own folder, tagged `<name>@<version>`, and bumps
-      # the packages here that depend on it when its new version falls outside their range.
+      # Tagged `@cubicecho/mcp-host@<version>`, continuing the tags from when the repo held several packages.
       - name: Release
-        run: npx multi-semantic-release
+        run: npx semantic-release
         # npm authenticates by OIDC trusted publishing (id-token: write), so there is no npm token.
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
