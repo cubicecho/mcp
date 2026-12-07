@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { LATEST_PROTOCOL_VERSION } from '@modelcontextprotocol/server';
-import { ProtocolEra } from './consts.ts';
+import { MODERN_PROTOCOL_VERSION, ProtocolEra } from './consts.ts';
 import { createMcpHttpHandler } from './http.ts';
 import { createMcpServer } from './server.ts';
 import { connectLatest, connectLegacy } from './testing/index.ts';
-import { MODERN_PROTOCOL_VERSION, SUPPORTED_PROTOCOL_VERSIONS } from './versions.ts';
+import { SUPPORTED_PROTOCOL_VERSIONS } from './versions.ts';
 
 const handler = createMcpHttpHandler(createMcpServer({ name: 'versions', version: '1.0.0', register() {} }));
 
