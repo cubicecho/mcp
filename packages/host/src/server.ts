@@ -57,6 +57,8 @@ class HostMcpServer extends McpServer {
     this.#toolMiddleware.push(middleware);
   }
 
+  // Typed loosely on purpose: TypeScript can't implement the SDK's overloads exactly, so the field's type keeps
+  // callers checked while the arguments pass through unchanged.
   override registerTool: McpServer['registerTool'] = (
     name: string,
     config: object,
