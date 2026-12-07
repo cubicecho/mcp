@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { isDiscoverRequest, isKeylessDiscover } from './discover.ts';
-import type { NodeRequest } from './http.ts';
+import { isDiscoverRequest, isKeylessDiscover } from './http/discover.ts';
+import type { NodeRequest } from './http/handler.ts';
 import { modernRequest } from './test-helpers.ts';
 
 const { headers: MODERN_HEADERS, body: discover } = modernRequest('server/discover');

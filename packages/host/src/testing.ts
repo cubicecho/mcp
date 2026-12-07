@@ -1,5 +1,5 @@
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
-import { MODERN_PROTOCOL_VERSION, ProtocolEra } from '../consts.ts';
+import { MODERN_PROTOCOL_VERSION, ProtocolEra } from './core/consts.ts';
 
 /** The SDK client these helpers return, for typing a test's `client` without naming the SDK. */
 export type { Client };

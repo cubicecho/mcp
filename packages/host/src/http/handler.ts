@@ -2,7 +2,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { toNodeHandler } from '@modelcontextprotocol/node';
 import type { McpHttpHandler, McpServerFactory } from '@modelcontextprotocol/server';
 import { createMcpHandler } from '@modelcontextprotocol/server';
-import { HTTP_HOST_DEFAULTS, type HttpHostSettings } from './defaults.ts';
+import { HTTP_HOST_DEFAULTS, type HttpHostSettings } from '../core/defaults.ts';
 
 /** The Node request the handler reads: `node:http`'s, or Express's with `body` already parsed. */
 export type NodeRequest = Parameters<ReturnType<typeof toNodeHandler>>[0] & { body?: unknown };

@@ -1,5 +1,5 @@
 import { SUPPORTED_PROTOCOL_VERSIONS as SDK_LEGACY_VERSIONS } from '@modelcontextprotocol/server';
-import { MODERN_PROTOCOL_VERSION } from './consts.ts';
+import { MODERN_PROTOCOL_VERSION } from '../core/consts.ts';
 
 /** The 2025-era (and older) revisions the SDK serves through the `initialize` handshake, newest first. */
 export const LEGACY_PROTOCOL_VERSIONS: readonly string[] = Object.freeze([...SDK_LEGACY_VERSIONS]);

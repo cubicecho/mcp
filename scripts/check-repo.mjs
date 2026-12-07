@@ -7,7 +7,7 @@ import { join, relative } from 'node:path';
 const ROOT = new URL('..', import.meta.url).pathname;
 const SDK_SCOPE = '@modelcontextprotocol/';
 const DATE_LITERAL = /['"`]20\d\d-\d\d-\d\d['"`]/;
-const DATE_HOME = 'packages/host/src/consts.ts';
+const DATE_HOME = 'packages/host/src/core/consts.ts';
 
 /**
  * Reads a JSON file.

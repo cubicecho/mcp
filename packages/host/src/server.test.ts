@@ -2,11 +2,11 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { isInputRequiredResult } from '@modelcontextprotocol/server';
 import * as z from 'zod/v4';
-import type { McpExtension } from './extension.ts';
-import { createMcpHttpHandler } from './http.ts';
-import { createMcpServer, type McpServerOptions } from './server.ts';
+import type { McpExtension } from './extensions/contract.ts';
+import { createMcpHttpHandler } from './http/handler.ts';
+import { createMcpServer, type McpServerOptions } from './server/factory.ts';
 import { textOf } from './test-helpers.ts';
-import { BOTH_ERAS } from './testing/index.ts';
+import { BOTH_ERAS } from './testing.ts';
 
 const text = (value: string) => ({ content: [{ type: 'text' as const, text: value }] });
 
