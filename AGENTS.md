@@ -1,7 +1,8 @@
 # AGENTS.md
 
-`cubicecho/mcp`: an npm workspaces monorepo holding every cubicecho package that depends on the MCP SDK
-(`@modelcontextprotocol/*`). See [README.md](README.md) for the packages and the rules.
+`cubicecho/mcp`: an npm workspaces repo holding `@cubicecho/mcp-host`, and the one place cubicecho pins the MCP
+SDK (`@modelcontextprotocol/*`). graphql-mcp, agent-mcp-pool and mcp-daemon stay in their own repos. See
+[README.md](README.md) for the rules.
 
 ## Commands
 
@@ -51,11 +52,5 @@ scripts/check-repo.mjs  the repo rules
 3. If the SDK now ships `ServerExtension`, back `McpExtension` with it in `packages/host/src/server.ts`. The
    public shape stays the same.
 4. Run the gate above. Every package's tests run on both eras.
-
-## Moving a repo in
-
-1. `git subtree add --prefix=packages/<name> <old remote> main`.
-2. Tag the import commit `<npm name>@<current version>`, so the next release continues its version line.
-3. Point its `repository.directory`, `homepage` and `bugs` here, replace its `.releaserc.json` with one that
-   extends the root's, and move its SDK ranges to the root pin.
-4. Archive the old repo with a pointer here, after moving its open issues across.
+5. Once mcp-host is released, move the SDK ranges in `cubicecho/graphql-mcp`, `cubicecho/agent-mcp-pool` and
+   `cubicecho/mcp-daemon` to match, each in its own repo, then server-kit, then the apps.
