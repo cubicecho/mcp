@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { createServer, type IncomingMessage, type Server } from 'node:http';
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { after, before, beforeEach, describe, test } from 'node:test';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
@@ -32,29 +32,56 @@ async function readJson(req: IncomingMessage): Promise<unknown> {
   return raw === '' ? undefined : JSON.parse(raw);
 }
 
+/** A real HTTP server on a free local port. */
+interface Listening {
+  /** Its `/mcp` URL. */
+  url: URL;
+  /**
+   * Stops listening.
+   *
+   * @returns When the server has closed.
+   */
+  close(): Promise<void>;
+}
+
+/**
+ * Listens on a free local port and parses each JSON body, as `express.json()` does, before `serve` runs.
+ *
+ * @param serve - Answers the request once its body is parsed.
+ * @returns The URL and a way to stop.
+ */
+async function listenBehindBodyParser(
+  serve: (req: NodeRequest & IncomingMessage, res: ServerResponse) => Promise<void>,
+): Promise<Listening> {
+  const server = createServer(async (req: NodeRequest & IncomingMessage, res) => {
+    req.body = await readJson(req);
+    await serve(req, res);
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const { port } = server.address() as AddressInfo;
+  return {
+    url: new URL(`http://127.0.0.1:${port}/mcp`),
+    close: () => new Promise((resolve) => server.close(() => resolve())),
+  };
+}
+
 describe('createMcpHttpHandler behind a body parser, over real HTTP', () => {
   const handler = createMcpHttpHandler(factory);
-  let server: Server;
-  let url: URL;
+  let listening: Listening;
 
   before(async () => {
-    server = createServer(async (req: NodeRequest & IncomingMessage, res) => {
-      req.body = await readJson(req);
-      await handler(req, res);
-    });
-    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
-    url = new URL(`http://127.0.0.1:${(server.address() as AddressInfo).port}/mcp`);
+    listening = await listenBehindBodyParser(handler);
   });
 
   after(async () => {
     await handler.close();
-    await new Promise((resolve) => server.close(resolve));
+    await listening.close();
   });
 
   for (const mode of ['auto', 'legacy'] as const) {
     test(`serves a ${mode} client from the pre-parsed body`, async () => {
       const client = new Client({ name: 'http-test', version: '1.0.0' }, { versionNegotiation: { mode } });
-      await client.connect(new StreamableHTTPClientTransport(url));
+      await client.connect(new StreamableHTTPClientTransport(listening.url));
       assert.deepEqual((await client.callTool({ name: 'ping' })).content, [{ type: 'text', text: 'pong' }]);
       await client.close();
     });
@@ -99,22 +126,18 @@ describe('register sees the Node request', () => {
     }),
   );
   const served: unknown[] = [];
-  let server: Server;
-  let url: URL;
+  let listening: Listening;
 
   before(async () => {
-    server = createServer(async (req: NodeRequest & IncomingMessage, res) => {
-      req.body = await readJson(req);
+    listening = await listenBehindBodyParser(async (req, res) => {
       served.push(req);
       await handler(req, res);
     });
-    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
-    url = new URL(`http://127.0.0.1:${(server.address() as AddressInfo).port}/mcp`);
   });
 
   after(async () => {
     await handler.close();
-    await new Promise((resolve) => server.close(resolve));
+    await listening.close();
   });
 
   beforeEach(() => {
@@ -124,7 +147,7 @@ describe('register sees the Node request', () => {
 
   test('the same object the framework handed the handler, on the Node face', async () => {
     const client = new Client({ name: 'http-test', version: '1.0.0' }, { versionNegotiation: { mode: 'auto' } });
-    await client.connect(new StreamableHTTPClientTransport(url));
+    await client.connect(new StreamableHTTPClientTransport(listening.url));
     await client.callTool({ name: 'ping' });
     await client.close();
     const isKnown = seen.length > 0 && seen.every((request) => served.includes(request));
@@ -142,12 +165,10 @@ describe('register sees the Node request', () => {
 
 describe('a key check that lets isKeylessDiscover through, over real HTTP', () => {
   const handler = createMcpHttpHandler(factory);
-  let server: Server;
-  let url: URL;
+  let listening: Listening;
 
   before(async () => {
-    server = createServer(async (req: NodeRequest & IncomingMessage, res) => {
-      req.body = await readJson(req);
+    listening = await listenBehindBodyParser(async (req, res) => {
       const isAllowed = req.headers['x-api-key'] === 'k' || (await isKeylessDiscover(req));
       if (isAllowed === false) {
         res.writeHead(401, { 'content-type': 'application/json' }).end('{}');
@@ -155,13 +176,11 @@ describe('a key check that lets isKeylessDiscover through, over real HTTP', () =
       }
       await handler(req, res);
     });
-    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
-    url = new URL(`http://127.0.0.1:${(server.address() as AddressInfo).port}/mcp`);
   });
 
   after(async () => {
     await handler.close();
-    await new Promise((resolve) => server.close(resolve));
+    await listening.close();
   });
 
   /**
@@ -176,7 +195,7 @@ describe('a key check that lets isKeylessDiscover through, over real HTTP', () =
       'io.modelcontextprotocol/clientInfo': { name: 'http-test', version: '1.0.0' },
       'io.modelcontextprotocol/clientCapabilities': {},
     };
-    return fetch(url, {
+    return fetch(listening.url, {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
@@ -201,7 +220,9 @@ describe('a key check that lets isKeylessDiscover through, over real HTTP', () =
 
   test('serves a client that sends the key', async () => {
     const client = new Client({ name: 'http-test', version: '1.0.0' }, { versionNegotiation: { mode: 'auto' } });
-    await client.connect(new StreamableHTTPClientTransport(url, { requestInit: { headers: { 'x-api-key': 'k' } } }));
+    await client.connect(
+      new StreamableHTTPClientTransport(listening.url, { requestInit: { headers: { 'x-api-key': 'k' } } }),
+    );
     assert.deepEqual((await client.callTool({ name: 'ping' })).content, [{ type: 'text', text: 'pong' }]);
     await client.close();
   });
