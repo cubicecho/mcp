@@ -3,10 +3,10 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import type { AddressInfo } from 'node:net';
 import { after, before, beforeEach, describe, test } from 'node:test';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
-import { MODERN_PROTOCOL_VERSION } from './consts.ts';
 import { isKeylessDiscover } from './discover.ts';
 import { createMcpHttpHandler, type NodeRequest } from './http.ts';
 import { createMcpServer } from './server.ts';
+import { modernRequest } from './test-helpers.ts';
 import { connectLatest, connectLegacy } from './testing/index.ts';
 
 const factory = createMcpServer({
@@ -190,21 +190,8 @@ describe('a key check that lets isKeylessDiscover through, over real HTTP', () =
    * @returns The response.
    */
   function post(method: string): Promise<Response> {
-    const meta = {
-      'io.modelcontextprotocol/protocolVersion': MODERN_PROTOCOL_VERSION,
-      'io.modelcontextprotocol/clientInfo': { name: 'http-test', version: '1.0.0' },
-      'io.modelcontextprotocol/clientCapabilities': {},
-    };
-    return fetch(listening.url, {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        accept: 'application/json, text/event-stream',
-        'mcp-protocol-version': MODERN_PROTOCOL_VERSION,
-        'mcp-method': method,
-      },
-      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params: { _meta: meta } }),
-    });
+    const { headers, body } = modernRequest(method);
+    return fetch(listening.url, { method: 'POST', headers, body: JSON.stringify(body) });
   }
 
   test('answers server/discover without a key', async () => {

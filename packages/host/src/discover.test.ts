@@ -1,28 +1,10 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { MODERN_PROTOCOL_VERSION } from './consts.ts';
 import { isDiscoverRequest, isKeylessDiscover } from './discover.ts';
 import type { NodeRequest } from './http.ts';
+import { modernRequest } from './test-helpers.ts';
 
-const MODERN_HEADERS = {
-  'content-type': 'application/json',
-  accept: 'application/json, text/event-stream',
-  'mcp-protocol-version': MODERN_PROTOCOL_VERSION,
-  'mcp-method': 'server/discover',
-};
-
-const discover = {
-  jsonrpc: '2.0',
-  id: 1,
-  method: 'server/discover',
-  params: {
-    _meta: {
-      'io.modelcontextprotocol/protocolVersion': MODERN_PROTOCOL_VERSION,
-      'io.modelcontextprotocol/clientInfo': { name: 'test', version: '1' },
-      'io.modelcontextprotocol/clientCapabilities': {},
-    },
-  },
-};
+const { headers: MODERN_HEADERS, body: discover } = modernRequest('server/discover');
 
 /**
  * A request as Express hands it on, after `express.json()`.
@@ -50,10 +32,7 @@ describe('isKeylessDiscover', () => {
 
   test('refuses every other request', async () => {
     const refused: Array<[string, Partial<NodeRequest>]> = [
-      [
-        'another method',
-        { body: { ...discover, method: 'tools/list' }, headers: { ...MODERN_HEADERS, 'mcp-method': 'tools/list' } },
-      ],
+      ['another method', modernRequest('tools/list')],
       ['a batch', { body: [discover] }],
       ['a GET', { method: 'GET', body: undefined }],
       ['an unparsed body', { body: undefined }],
