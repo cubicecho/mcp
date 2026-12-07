@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { SESSION_EXTENSION_ID, sessionExtension, sessionOf } from './extensions/session.ts';
-import { createMcpHttpHandler } from './http/handler.ts';
-import { createMcpServer } from './server/factory.ts';
-import { textOf } from './test-helpers.ts';
-import { BOTH_ERAS } from './testing.ts';
+import { createMcpHttpHandler } from '../http/handler.ts';
+import { createMcpServer } from '../server/factory.ts';
+import { textOf } from '../test-helpers.ts';
+import { BOTH_ERAS } from '../testing.ts';
+import { SESSION_EXTENSION_ID, sessionExtension, sessionOf } from './session.ts';
 
 /**
  * Serves a `whose` tool that answers the session its call names, or `none`.

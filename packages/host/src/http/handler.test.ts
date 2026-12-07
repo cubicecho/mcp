@@ -3,12 +3,12 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import type { AddressInfo } from 'node:net';
 import { after, before, beforeEach, describe, test } from 'node:test';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
-import { LegacyServing, ProtocolEra } from './core/consts.ts';
-import { isKeylessDiscover } from './http/discover.ts';
-import { createMcpHttpHandler, type NodeRequest } from './http/handler.ts';
-import { createMcpServer } from './server/factory.ts';
-import { modernRequest } from './test-helpers.ts';
-import { connectLegacy, connectModern } from './testing.ts';
+import { LegacyServing, ProtocolEra } from '../core/consts.ts';
+import { createMcpServer } from '../server/factory.ts';
+import { modernRequest } from '../test-helpers.ts';
+import { connectLegacy, connectModern } from '../testing.ts';
+import { isKeylessDiscover } from './discover.ts';
+import { createMcpHttpHandler, type NodeRequest } from './handler.ts';
 
 const factory = createMcpServer({
   name: 'http',
