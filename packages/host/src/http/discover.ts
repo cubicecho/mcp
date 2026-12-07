@@ -1,5 +1,5 @@
 import { isLegacyRequest } from '@modelcontextprotocol/server';
-import type { NodeRequest } from './http.ts';
+import type { NodeRequest } from './handler.ts';
 
 /** The 2026-07-28 request that asks a server what it is: its protocol versions, capabilities and name. */
 const DISCOVER_METHOD = 'server/discover';

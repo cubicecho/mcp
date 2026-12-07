@@ -8,8 +8,8 @@ import type {
   ServerContext,
 } from '@modelcontextprotocol/server';
 import { McpServer } from '@modelcontextprotocol/server';
-import { assertInstallable, type McpExtension, type ToolMiddleware, type ToolResult } from './extension.ts';
-import { currentNodeRequest, type NodeRequest } from './http.ts';
+import { assertInstallable, type McpExtension, type ToolMiddleware, type ToolResult } from '../extensions/contract.ts';
+import { currentNodeRequest, type NodeRequest } from '../http/handler.ts';
 
 /** What `register` is told about the instance it fills. */
 export interface HostRequestContext extends McpRequestContext {

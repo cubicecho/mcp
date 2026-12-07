@@ -3,7 +3,7 @@
  *
  * The only protocol date written in this repo's source. SDK 2.4 speaks this revision but doesn't export
  * it (its `SUPPORTED_PROTOCOL_VERSIONS` lists only the 2025-era ones), so it lives here, and
- * `versions.test.ts` checks it against what a real `server/discover` answers. When the SDK exports it,
+ * `protocol/versions.test.ts` checks it against what a real `server/discover` answers. When the SDK exports it,
  * this becomes a re-export.
  */
 export const MODERN_PROTOCOL_VERSION = '2026-07-28';

@@ -1,5 +1,5 @@
 import type { ContentBlock } from '@modelcontextprotocol/server';
-import { MODERN_PROTOCOL_VERSION } from './consts.ts';
+import { MODERN_PROTOCOL_VERSION } from './core/consts.ts';
 
 /** One 2026-era JSON-RPC request, as a client sends it over HTTP. */
 export interface ModernRequest {

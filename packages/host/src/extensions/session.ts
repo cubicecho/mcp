@@ -1,5 +1,5 @@
 import type { ServerContext } from '@modelcontextprotocol/server';
-import type { McpExtension } from './extension.ts';
+import type { McpExtension } from './contract.ts';
 
 /**
  * The session extension's id, and the `_meta` key a client names a request's session under:

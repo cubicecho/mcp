@@ -38,18 +38,29 @@ npm run llms && npm run docs:check
 
 ```
 packages/<name>/        one published package each
-  src/                  source and *.test.ts beside it
+  src/                  source and *.test.ts beside it, in folders by concept
   _agents/docs/         the package's agent docs; llms.txt is generated from them at pack time
   .releaserc.json       extends the root's
 scripts/check-repo.mjs  the repo rules
 ```
 
+`packages/host/src/` holds the three entry points (`index.ts`, `stdio.ts`, `testing.ts`) and `test-helpers.ts`,
+then one folder per concept:
+
+| Folder        |                                                                      |
+| ------------- | -------------------------------------------------------------------- |
+| `core/`       | facts (`consts.ts`) and tunables (`defaults.ts`) every concept reads |
+| `protocol/`   | the protocol revisions a server answers                              |
+| `server/`     | the factory that builds a server instance, with its tool middleware  |
+| `extensions/` | what an extension is and how it installs, and the session extension  |
+| `http/`       | the HTTP handler, and recognising a `server/discover` request        |
+
 ## Upgrading the SDK
 
 1. Renovate opens one PR that moves every `@modelcontextprotocol/*` range together (root and packages).
 2. If the SDK now exports the 2026-07-28 revision, or a newer one, replace the literal in
-   `packages/host/src/consts.ts` with a re-export. `versions.test.ts` checks it either way.
-3. If the SDK now ships `ServerExtension`, back `McpExtension` with it in `packages/host/src/server.ts`. The
+   `packages/host/src/core/consts.ts` with a re-export. `protocol/versions.test.ts` checks it either way.
+3. If the SDK now ships `ServerExtension`, back `McpExtension` with it in `packages/host/src/server/factory.ts`. The
    public shape stays the same.
 4. Run the gate above. Every package's tests run on both eras.
 5. Once mcp-host is released, move the SDK ranges in `cubicecho/graphql-mcp`, `cubicecho/agent-mcp-pool` and

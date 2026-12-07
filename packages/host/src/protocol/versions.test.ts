@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { LATEST_PROTOCOL_VERSION } from '@modelcontextprotocol/server';
-import { MODERN_PROTOCOL_VERSION, ProtocolEra } from './consts.ts';
-import { createMcpHttpHandler } from './http.ts';
-import { createMcpServer } from './server.ts';
-import { connectLatest, connectLegacy, connectModern } from './testing/index.ts';
+import { MODERN_PROTOCOL_VERSION, ProtocolEra } from '../core/consts.ts';
+import { createMcpHttpHandler } from '../http/handler.ts';
+import { createMcpServer } from '../server/factory.ts';
+import { connectLatest, connectLegacy, connectModern } from '../testing.ts';
 import { SUPPORTED_PROTOCOL_VERSIONS } from './versions.ts';
 
 const handler = createMcpHttpHandler(createMcpServer({ name: 'versions', version: '1.0.0', register() {} }));
@@ -32,14 +32,14 @@ describe('protocol versions', () => {
 
 describe('the package entry', () => {
   test('re-exports the spec type guards a server needs without naming the SDK', async () => {
-    const host = await import('./index.ts');
+    const host = await import('../index.ts');
     assert.equal(host.isSpecType.ElicitResult({ action: 'decline' }), true);
     assert.equal(host.isSpecType.ElicitResult({ action: 'maybe' }), false);
     assert.equal(host.isJSONRPCResultResponse({ jsonrpc: '2.0', id: 1, result: {} }), true);
   });
 
   test('re-exports the SDK error classes, so an app keeps its JSON-RPC codes', async () => {
-    const host = await import('./index.ts');
+    const host = await import('../index.ts');
     const error = new host.ProtocolError(host.ProtocolErrorCode.InvalidParams, 'no such folder');
     assert.equal(error.code, -32602);
     assert.equal(typeof host.SdkHttpError, 'function');
@@ -47,7 +47,7 @@ describe('the package entry', () => {
   });
 
   test('re-exports fromJsonSchema, for a tool whose input schema arrives at run time', async () => {
-    const host = await import('./index.ts');
+    const host = await import('../index.ts');
     const schema = host.fromJsonSchema({ type: 'object', properties: { q: { type: 'string' } } });
     assert.equal(typeof schema['~standard'].validate, 'function');
   });
