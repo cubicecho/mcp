@@ -103,7 +103,7 @@ describe('createMcpHttpHandler settings', () => {
     await handler.close();
   });
 
-  test("legacy: 'reject' serves modern clients and refuses 2025-era ones", async () => {
+  test("serves modern clients and refuses 2025-era ones with legacy: 'reject'", async () => {
     const handler = createMcpHttpHandler(factory, { legacy: 'reject' });
     const modern = await connectLatest(handler);
     assert.equal(modern.getProtocolEra(), 'modern');
@@ -113,7 +113,7 @@ describe('createMcpHttpHandler settings', () => {
   });
 });
 
-describe('register sees the Node request', () => {
+describe("register's request.nodeRequest", () => {
   const seen: unknown[] = [];
   const handler = createMcpHttpHandler(
     createMcpServer({
@@ -145,7 +145,7 @@ describe('register sees the Node request', () => {
     served.length = 0;
   });
 
-  test('the same object the framework handed the handler, on the Node face', async () => {
+  test('is the object the framework handed the handler, on the Node face', async () => {
     const client = new Client({ name: 'http-test', version: '1.0.0' }, { versionNegotiation: { mode: 'auto' } });
     await client.connect(new StreamableHTTPClientTransport(listening.url));
     await client.callTool({ name: 'ping' });
@@ -154,7 +154,7 @@ describe('register sees the Node request', () => {
     assert.ok(isKnown);
   });
 
-  test('nothing through fetch', async () => {
+  test('is undefined through fetch', async () => {
     const client = await connectLatest(handler);
     await client.callTool({ name: 'ping' });
     await client.close();
