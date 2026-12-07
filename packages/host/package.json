@@ -1,6 +1,6 @@
 {
   "name": "@cubicecho/mcp-host",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "description": "Serve a Model Context Protocol server on both protocol eras (2026-07-28 and 2025) over HTTP or stdio, with extensions as plain values.",
   "license": "MIT",
   "author": "Benjamin Van Treese",

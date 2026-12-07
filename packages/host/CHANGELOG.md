@@ -1,3 +1,10 @@
+## @cubicecho/mcp-host [1.4.1](https://github.com/cubicecho/mcp/compare/@cubicecho/mcp-host@1.4.0...@cubicecho/mcp-host@1.4.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* **host:** refuse a required extension id that is only an inherited key ([6777062](https://github.com/cubicecho/mcp/commit/67770629570499c2cd0e6a9dca3b4bb83459536d))
+
 # @cubicecho/mcp-host [1.4.0](https://github.com/cubicecho/mcp/compare/@cubicecho/mcp-host@1.3.1...@cubicecho/mcp-host@1.4.0) (2026-12-07)
 
 
