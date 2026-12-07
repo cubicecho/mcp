@@ -3,6 +3,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import type { AddressInfo } from 'node:net';
 import { after, before, beforeEach, describe, test } from 'node:test';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
+import { LegacyServing, ProtocolEra } from './consts.ts';
 import { isKeylessDiscover } from './discover.ts';
 import { createMcpHttpHandler, type NodeRequest } from './http.ts';
 import { createMcpServer } from './server.ts';
@@ -104,9 +105,9 @@ describe('createMcpHttpHandler settings', () => {
   });
 
   test("serves modern clients and refuses 2025-era ones with legacy: 'reject'", async () => {
-    const handler = createMcpHttpHandler(factory, { legacy: 'reject' });
+    const handler = createMcpHttpHandler(factory, { legacy: LegacyServing.Reject });
     const modern = await connectLatest(handler);
-    assert.equal(modern.getProtocolEra(), 'modern');
+    assert.equal(modern.getProtocolEra(), ProtocolEra.Modern);
     await modern.close();
     await assert.rejects(connectLegacy(handler));
     await handler.close();

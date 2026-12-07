@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { LATEST_PROTOCOL_VERSION } from '@modelcontextprotocol/server';
+import { ProtocolEra } from './consts.ts';
 import { createMcpHttpHandler } from './http.ts';
 import { createMcpServer } from './server.ts';
 import { connectLatest, connectLegacy } from './testing/index.ts';
@@ -11,14 +12,14 @@ const handler = createMcpHttpHandler(createMcpServer({ name: 'versions', version
 describe('protocol versions', () => {
   test('connects a client pinned to MODERN_PROTOCOL_VERSION', async () => {
     const client = await connectLatest(handler);
-    assert.equal(client.getProtocolEra(), 'modern');
+    assert.equal(client.getProtocolEra(), ProtocolEra.Modern);
     assert.equal(client.getNegotiatedProtocolVersion(), MODERN_PROTOCOL_VERSION);
     await client.close();
   });
 
   test("negotiates the SDK's latest 2025-era revision with a legacy client", async () => {
     const client = await connectLegacy(handler);
-    assert.equal(client.getProtocolEra(), 'legacy');
+    assert.equal(client.getProtocolEra(), ProtocolEra.Legacy);
     assert.equal(client.getNegotiatedProtocolVersion(), LATEST_PROTOCOL_VERSION);
     await client.close();
   });
