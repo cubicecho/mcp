@@ -22,7 +22,7 @@ Listing an installed extension's id there is refused at boot. Set its settings w
 
 ## Writing protocol dates
 
-Use `SUPPORTED_PROTOCOL_VERSIONS` and `MODERN_PROTOCOL_VERSION` in code, and `connectLatest` / `connectLegacy`
+Use `SUPPORTED_PROTOCOL_VERSIONS` and `MODERN_PROTOCOL_VERSION` in code, and `connectModern` / `connectLegacy`
 in tests.
 
 ## A key check that refuses `server/discover`

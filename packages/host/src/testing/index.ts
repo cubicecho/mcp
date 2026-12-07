@@ -60,9 +60,16 @@ export async function connectInProcess(
  * @param options - Headers and URL.
  * @returns A connected client.
  */
-export function connectLatest(target: FetchTarget, options?: ConnectOptions): Promise<Client> {
+export function connectModern(target: FetchTarget, options?: ConnectOptions): Promise<Client> {
   return connectInProcess(target, ProtocolEra.Modern, options);
 }
+
+/**
+ * The old name for `connectModern`.
+ *
+ * @deprecated Use `connectModern`, which names the era as `ProtocolEra.Modern` does.
+ */
+export const connectLatest = connectModern;
 
 /**
  * Connects a client through the 2025-era `initialize` handshake.
@@ -77,6 +84,6 @@ export function connectLegacy(target: FetchTarget, options?: ConnectOptions): Pr
 
 /** Both eras, for `for (const [era, connect] of BOTH_ERAS)` over one suite. */
 export const BOTH_ERAS = [
-  [ProtocolEra.Modern, connectLatest],
+  [ProtocolEra.Modern, connectModern],
   [ProtocolEra.Legacy, connectLegacy],
 ] as const;
