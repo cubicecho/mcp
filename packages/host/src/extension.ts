@@ -74,6 +74,7 @@ export interface McpExtension {
   setup(ctx: ExtensionContext): void;
 }
 
+/** A usable extension id: a lowercase reverse-DNS prefix, a slash, and a name, like `com.cubicecho/session`. */
 const EXTENSION_ID = /^[a-z][a-z0-9-]*(\.[a-z0-9-]+)+\/[A-Za-z0-9][\w.-]*$/;
 
 /**
