@@ -3,7 +3,7 @@
   "extends": ["config:recommended"],
   "packageRules": [
     {
-      "description": "The MCP SDK moves as one: the root pin and every package's peer range in one PR, so check-repo passes.",
+      "description": "The MCP SDK moves as one: its dev and peer ranges in one PR.",
       "matchPackageNames": ["@modelcontextprotocol/**"],
       "groupName": "MCP SDK",
       "rangeStrategy": "bump"
