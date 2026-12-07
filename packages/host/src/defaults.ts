@@ -1,4 +1,4 @@
-import type { LegacyServing, ResponseMode } from './consts.ts';
+import { LegacyServing, ResponseMode } from './consts.ts';
 
 /** The HTTP door's tunables. */
 export interface HttpHostSettings {
@@ -16,8 +16,8 @@ export interface HttpHostSettings {
 
 /** The HTTP door's settings; override members with `createMcpHttpHandler`'s second argument. */
 export const HTTP_HOST_DEFAULTS: Readonly<HttpHostSettings> = Object.freeze({
-  legacy: 'stateless',
-  responseMode: 'auto',
+  legacy: LegacyServing.Stateless,
+  responseMode: ResponseMode.Auto,
   maxRequestBodyBytes: 4_194_304,
   keepAliveMs: 15_000,
   maxSubscriptions: 1024,
