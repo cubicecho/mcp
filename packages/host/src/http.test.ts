@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createServer, type IncomingMessage, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { after, before, describe, test } from 'node:test';
+import { after, before, beforeEach, describe, test } from 'node:test';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { MODERN_PROTOCOL_VERSION } from './consts.ts';
 import { isKeylessDiscover } from './discover.ts';
@@ -117,6 +117,11 @@ describe('register sees the Node request', () => {
     await new Promise((resolve) => server.close(resolve));
   });
 
+  beforeEach(() => {
+    seen.length = 0;
+    served.length = 0;
+  });
+
   test('the same object the framework handed the handler, on the Node face', async () => {
     const client = new Client({ name: 'http-test', version: '1.0.0' }, { versionNegotiation: { mode: 'auto' } });
     await client.connect(new StreamableHTTPClientTransport(url));
@@ -127,7 +132,6 @@ describe('register sees the Node request', () => {
   });
 
   test('nothing through fetch', async () => {
-    seen.length = 0;
     const client = await connectLatest(handler);
     await client.callTool({ name: 'ping' });
     await client.close();
