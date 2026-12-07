@@ -64,7 +64,8 @@ class HostMcpServer extends McpServer {
   ): RegisteredTool => {
     const middleware = this.#toolMiddleware;
     const wrapped = async (...params: ToolCallbackParams): Promise<ToolResult> => {
-      const [args, ctx] = params.length === 2 ? params : [undefined, params[0]];
+      const hasArgs = params.length === 2;
+      const [args, ctx] = hasArgs ? params : [undefined, params[0]];
       const runFrom = async (index: number): Promise<ToolResult> => {
         const current = middleware[index];
         if (current === undefined) {
@@ -103,11 +104,15 @@ function install(server: HostMcpServer, extensions: readonly McpExtension[]): vo
       mcp: server,
     });
   }
-  const missing = required.find(({ id }) => id in advertised === false);
+  const missing = required.find(({ id }) => {
+    const isInstalled = id in advertised;
+    return isInstalled === false;
+  });
   if (missing !== undefined) {
     throw new Error(`Extension "${missing.by}" needs "${missing.id}", which this server doesn't install.`);
   }
-  if (extensions.length > 0) {
+  const hasExtensions = extensions.length > 0;
+  if (hasExtensions) {
     server.server.registerCapabilities({ extensions: advertised });
   }
 }
