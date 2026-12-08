@@ -41,7 +41,7 @@ npm run llms && npm run docs:check
 
 ## Layout
 
-`src/` holds the three entry points (`index.ts`, `stdio.ts`, `testing.ts`) and `test-helpers.ts`, then one folder
+`src/` holds the four entry points (`index.ts`, `browser.ts`, `stdio.ts`, `testing.ts`) and `test-helpers.ts`, then one folder
 per concept:
 
 | Folder        |                                                                      |

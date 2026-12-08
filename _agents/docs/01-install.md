@@ -4,6 +4,7 @@
 - [HTTP](#http)
 - [A key in front of the handler](#a-key-in-front-of-the-handler)
 - [stdio](#stdio)
+- [In a browser](#in-a-browser)
 - [Versions](#versions)
 
 ```sh
@@ -99,6 +100,28 @@ app.all('/mcp', express.json(), async (req, res) => {
 import { serveStdio } from '@cubicecho/mcp-host/stdio';
 
 serveStdio(factory);
+```
+
+`serveStdio` answers both eras. A server that must answer only one, such as a test fixture standing in for a
+2025-era server, connects an instance itself:
+
+```ts
+import { ProtocolEra } from '@cubicecho/mcp-host';
+import { StdioServerTransport } from '@cubicecho/mcp-host/stdio';
+
+await (await factory({ era: ProtocolEra.Legacy })).connect(new StdioServerTransport());
+```
+
+## In a browser
+
+The package root reaches the HTTP handler, and through it `node:http`, so a web bundle that imports it fails
+at load (`global is not defined`, or an unresolved `node:` import). `@cubicecho/mcp-host/browser` is the part
+that runs in a page: `UriTemplate`, `isSpecType` and the result types.
+
+```ts
+import { UriTemplate } from '@cubicecho/mcp-host/browser';
+
+new UriTemplate('notes://{folder}/{name}').expand({ folder: 'work', name: 'todo' });
 ```
 
 ## Versions
