@@ -229,6 +229,37 @@ describe('a non-object outputSchema root over a session', () => {
       });
     }
   }
+
+  const viaLowLevelUnprojected = createMcpServer({
+    name: 'wrap-low-unprojected',
+    version: '1.0.0',
+    capabilities: { tools: {} },
+    register(server) {
+      const low = server.server;
+      low.setRequestHandler('tools/list', async () => ({
+        tools: [{ name: 'names', inputSchema: { type: 'object' }, outputSchema: ARRAY_OUTPUT }],
+      }));
+      // The result goes out as returned: nothing between this handler and the wire wraps it.
+      low.setRequestHandler('tools/call', async () => ({
+        content: [{ type: 'text', text: 'a, b' }],
+        structuredContent: ['a', 'b'] as unknown as Record<string, unknown>,
+      }));
+    },
+  });
+
+  for (const [era, connect] of BOTH_ERAS) {
+    test(`a low-level tools/call handler that skips projectCallToolResult fails a ${era} client only on the legacy era`, async () => {
+      const handler = createMcpHttpHandler(viaLowLevelUnprojected, { legacy: LegacyServing.Sessions });
+      const client = await connect(handler);
+      if (era === ProtocolEra.Legacy) {
+        await assert.rejects(client.callTool({ name: 'names' }), /Invalid tools\/call result/);
+      } else {
+        assert.deepEqual((await client.callTool({ name: 'names' })).structuredContent, ['a', 'b']);
+      }
+      await client.close();
+      await handler.close();
+    });
+  }
 });
 
 describe('a legacy session', () => {

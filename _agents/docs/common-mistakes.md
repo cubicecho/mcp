@@ -37,3 +37,9 @@ or capabilities. Let `isKeylessDiscover(req)` through, after the body parser (01
 Don't route with `isLegacyRequest` to a transport of your own, or keep an SDK v1 handler for 2025 clients. Pass
 `legacy: 'sessions'` (01-install.md). A v1 handler sends a tool's non-object `outputSchema` root unwrapped, and a
 2025 client on SDK v2 then refuses the whole `tools/list`.
+
+## A raw `tools/call` handler that returns its result as is
+
+A handler registered with `server.server.setRequestHandler('tools/call', ...)` returns
+`server.server.projectCallToolResult(result, outputSchema)`. Otherwise a 2025 client fails every call to a tool
+whose `outputSchema` root isn't an object with `Invalid tools/call result` (01-install.md).
