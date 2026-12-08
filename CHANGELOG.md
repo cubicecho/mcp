@@ -1,3 +1,10 @@
+# [1.6.0](https://github.com/cubicecho/mcp/compare/@cubicecho/mcp-host@1.5.0...@cubicecho/mcp-host@1.6.0) (2026-12-08)
+
+
+### Features
+
+* **host:** serve 2025-era sessions with legacy: 'sessions' ([48cf109](https://github.com/cubicecho/mcp/commit/48cf109ecf46d9424b9cbf192c82a51ab0ee8b4b)), closes [#16](https://github.com/cubicecho/mcp/issues/16)
+
 # [1.5.0](https://github.com/cubicecho/mcp/compare/@cubicecho/mcp-host@1.4.1...@cubicecho/mcp-host@1.5.0) (2026-12-08)
 
 
