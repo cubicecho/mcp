@@ -31,3 +31,9 @@ in tests.
 
 A LAN client asks `server/discover` before it has a key, and reads a 401 as "needs credentials" with no name
 or capabilities. Let `isKeylessDiscover(req)` through, after the body parser (01-install.md).
+
+## Building 2025 sessions yourself
+
+Don't route with `isLegacyRequest` to a transport of your own, or keep an SDK v1 handler for 2025 clients. Pass
+`legacy: 'sessions'` (01-install.md). A v1 handler sends a tool's non-object `outputSchema` root unwrapped, and a
+2025 client on SDK v2 then refuses the whole `tools/list`.

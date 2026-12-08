@@ -15,6 +15,11 @@ import { currentNodeRequest, type NodeRequest } from '../http/handler.ts';
 export interface HostRequestContext extends McpRequestContext {
   /** The Node request, with what the framework attached, when the HTTP handler's Node face is serving. */
   nodeRequest?: NodeRequest;
+  /**
+   * The 2025-era session the instance serves, when the HTTP handler runs with `legacy: 'sessions'`. `register`
+   * then runs once per session, not once per request, and the same id reaches handlers as `ctx.sessionId`.
+   */
+  session?: { id: string };
 }
 
 /** What `createMcpServer` builds each instance from. */
@@ -33,7 +38,8 @@ export interface McpServerOptions {
   extensions?: readonly McpExtension[];
   /**
    * Registers the app's tools, resources and prompts on a fresh instance. Called once per HTTP request,
-   * or once per stdio connection, so keep anything expensive (a schema, a catalog) outside it.
+   * once per 2025-era session under `legacy: 'sessions'`, or once per stdio connection, so keep anything
+   * expensive (a schema, a catalog) outside it.
    *
    * @param server - The instance to register on.
    * @param request - The era it will serve, `authInfo` when the HTTP caller passed one, and the Node request.
