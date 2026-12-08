@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { isInputRequiredResult } from '@modelcontextprotocol/server';
 import * as z from 'zod/v4';
+import { ProtocolEra } from '../core/consts.ts';
 import type { McpExtension } from '../extensions/contract.ts';
 import { createMcpHttpHandler } from '../http/handler.ts';
 import { textOf } from '../test-helpers.ts';
@@ -199,4 +200,67 @@ describe('createMcpServer, installing extensions', () => {
     };
     assert.doesNotThrow(() => createMcpServer({ ...base, extensions: [needy, bracket('a')] }));
   });
+});
+
+/** A JSON Schema whose root is an array, as a GitHub MCP server's tools have. */
+const ARRAY_OUTPUT = { type: 'array', items: { type: 'string' } };
+
+/**
+ * A server answering `tools/list` and `tools/call` with low-level handlers, as a proxy does, for one tool whose
+ * advertised `outputSchema` is {@link ARRAY_OUTPUT} and whose result is an array.
+ *
+ * @param project - Whether the `tools/call` handler passes its result through `projectCallToolResult`.
+ * @returns The HTTP handler, stateless for 2025-era clients.
+ */
+function serveLowLevel(project: boolean) {
+  const factory = createMcpServer({
+    name: 'low-level',
+    version: '1.0.0',
+    capabilities: { tools: {} },
+    register(server) {
+      const low = server.server;
+      low.setRequestHandler('tools/list', async () => ({
+        tools: [{ name: 'names', inputSchema: { type: 'object' }, outputSchema: ARRAY_OUTPUT }],
+      }));
+      low.setRequestHandler('tools/call', async () => {
+        const result = {
+          content: [{ type: 'text' as const, text: 'a, b' }],
+          structuredContent: ['a', 'b'] as unknown as Record<string, unknown>,
+        };
+        return project ? low.projectCallToolResult(result, ARRAY_OUTPUT) : result;
+      });
+    },
+  });
+  return createMcpHttpHandler(factory);
+}
+
+describe('a low-level tools/call handler with a non-object outputSchema root', () => {
+  for (const [era, connect] of BOTH_ERAS) {
+    const isLegacy = era === ProtocolEra.Legacy;
+
+    test(`is listed to a ${era} client ${isLegacy ? 'wrapped as {result}' : 'as advertised'} with no help`, async () => {
+      const client = await connect(serveLowLevel(false));
+      const [tool] = (await client.listTools()).tools;
+      const wrapped = { type: 'object', properties: { result: ARRAY_OUTPUT }, required: ['result'] };
+      assert.deepEqual(tool?.outputSchema, isLegacy ? wrapped : ARRAY_OUTPUT);
+      await client.close();
+    });
+
+    test(`without projectCallToolResult, ${isLegacy ? 'fails' : 'reaches'} a ${era} client`, async () => {
+      const client = await connect(serveLowLevel(false));
+      if (isLegacy) {
+        await assert.rejects(client.callTool({ name: 'names' }), /Invalid tools\/call result/);
+      } else {
+        assert.deepEqual((await client.callTool({ name: 'names' })).structuredContent, ['a', 'b']);
+      }
+      await client.close();
+    });
+
+    test(`with projectCallToolResult, reaches a ${era} client ${isLegacy ? 'as {result}' : 'unwrapped'}`, async () => {
+      const client = await connect(serveLowLevel(true));
+      const { structuredContent } = await client.callTool({ name: 'names' });
+      assert.deepEqual(structuredContent, isLegacy ? { result: ['a', 'b'] } : ['a', 'b']);
+      await client.close();
+    });
+  }
 });
