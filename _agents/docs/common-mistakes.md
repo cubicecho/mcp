@@ -13,8 +13,10 @@ A 2025-era client sends GET and DELETE to the same path. Mount with `app.all('/m
 
 An app lists no SDK package npm installs for it (the required peers `server` and `node`); only `client`, as a
 dev dependency for `/testing`. Import `McpServer`, `ResourceTemplate`, `inputRequired`, the result types and the
-errors (`ProtocolError` with `ProtocolErrorCode`, `SdkError`, `SdkHttpError`) from `@cubicecho/mcp-host`. An app
-that imports the SDK itself can end up on a second SDK version.
+errors (`ProtocolError` with `ProtocolErrorCode`, `SdkError`, `SdkHttpError`) from `@cubicecho/mcp-host`. A web
+page imports `UriTemplate` from `@cubicecho/mcp-host/browser`, and a stdio server that pins its era takes
+`StdioServerTransport` from `@cubicecho/mcp-host/stdio`. An app that imports the SDK itself can end up on a
+second SDK version.
 
 ## An extension in `capabilities.extensions`
 
