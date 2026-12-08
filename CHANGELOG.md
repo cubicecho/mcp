@@ -1,3 +1,10 @@
+# [1.5.0](https://github.com/cubicecho/mcp/compare/@cubicecho/mcp-host@1.4.1...@cubicecho/mcp-host@1.5.0) (2026-12-08)
+
+
+### Features
+
+* **host:** a browser entry, and the stdio transport for a pinned era ([a330b8d](https://github.com/cubicecho/mcp/commit/a330b8d4f24044f9dda047e532cc47906d0a0b67))
+
 ## @cubicecho/mcp-host [1.4.1](https://github.com/cubicecho/mcp/compare/@cubicecho/mcp-host@1.4.0...@cubicecho/mcp-host@1.4.1) (2026-12-07)
 
 
