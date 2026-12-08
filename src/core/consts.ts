@@ -8,8 +8,11 @@
  */
 export const MODERN_PROTOCOL_VERSION = '2026-07-28';
 
-/** How 2025-era traffic is served: per request from the same factory, or refused. */
-export const LegacyServing = { Stateless: 'stateless', Reject: 'reject' } as const;
+/**
+ * How 2025-era traffic is served: per request from the same factory, refused, or in sessions
+ * (`Mcp-Session-Id`, the GET stream and `Last-Event-ID` resumption), one instance per session.
+ */
+export const LegacyServing = { Stateless: 'stateless', Reject: 'reject', Sessions: 'sessions' } as const;
 export type LegacyServing = (typeof LegacyServing)[keyof typeof LegacyServing];
 
 /** How a modern exchange's response is shaped: JSON unless something streams first, always SSE, or never SSE. */

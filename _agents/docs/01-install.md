@@ -2,6 +2,7 @@
 
 - [Describe the server once](#describe-the-server-once)
 - [HTTP](#http)
+- [2025 sessions](#2025-sessions)
 - [A key in front of the handler](#a-key-in-front-of-the-handler)
 - [stdio](#stdio)
 - [In a browser](#in-a-browser)
@@ -24,13 +25,13 @@ exception is an app that keeps its own transport, which imports `@modelcontextpr
 once per request, stdio once per connection. So `register` must be cheap. Build a schema, a catalog or a
 client outside it, and only register inside it.
 
-| Option                      |                                                                                                                                                                                                                           |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`, `version`, `title?` | What clients show. Take `version` from your package.json.                                                                                                                                                                 |
-| `instructions?`             | Orientation for the model.                                                                                                                                                                                                |
-| `capabilities?`             | Only what registrations don't imply. Never list an extension here.                                                                                                                                                        |
-| `extensions?`               | [Extensions](extensions.md), in install order.                                                                                                                                                                            |
-| `register(server, request)` | Registers tools, resources and prompts. `request.era` is `modern` or `legacy`; `request.nodeRequest` is the Express or `node:http` request on the Node face (`req.ip`, `req.user`), `undefined` through `fetch` or stdio. |
+| Option                      |                                                                                                                                                                                                                                                                                              |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`, `version`, `title?` | What clients show. Take `version` from your package.json.                                                                                                                                                                                                                                    |
+| `instructions?`             | Orientation for the model.                                                                                                                                                                                                                                                                   |
+| `capabilities?`             | Only what registrations don't imply. Never list an extension here.                                                                                                                                                                                                                           |
+| `extensions?`               | [Extensions](extensions.md), in install order.                                                                                                                                                                                                                                               |
+| `register(server, request)` | Registers tools, resources and prompts. `request.era` is `modern` or `legacy`; `request.nodeRequest` is the Express or `node:http` request on the Node face (`req.ip`, `req.user`), `undefined` through `fetch` or stdio; `request.session` is `{ id }` on a [2025 session](#2025-sessions). |
 
 A factory written by hand reads the same request with `currentNodeRequest()`.
 
@@ -54,17 +55,52 @@ await mcp.close();
 
 Settings (`HTTP_HOST_DEFAULTS`):
 
-| Setting               | Default     |                                                           |
-| --------------------- | ----------- | --------------------------------------------------------- |
-| `legacy`              | `stateless` | `reject` refuses 2025-era clients.                        |
-| `responseMode`        | `auto`      | `json` drops progress and logging sent before the result. |
-| `maxRequestBodyBytes` | 4 MiB       |                                                           |
-| `keepAliveMs`         | 15000       | 0 turns SSE keep-alives off.                              |
-| `maxSubscriptions`    | 1024        |                                                           |
+| Setting                              | Default     |                                                                           |
+| ------------------------------------ | ----------- | ------------------------------------------------------------------------- |
+| `legacy`                             | `stateless` | `reject` refuses 2025-era clients; `sessions` serves them in sessions.    |
+| `responseMode`                       | `auto`      | `json` drops progress and logging sent before the result.                 |
+| `maxRequestBodyBytes`                | 4 MiB       |                                                                           |
+| `keepAliveMs`                        | 15000       | 0 turns SSE keep-alives off.                                              |
+| `maxSubscriptions`                   | 1024        |                                                                           |
+| `legacySessions.maxSessions`         | 1024        | An `initialize` past it is answered 503.                                  |
+| `legacySessions.idleTimeoutMs`       | 30 minutes  | A session with no request in flight and no GET stream closes. 0 never.    |
+| `legacySessions.maxEventsPerSession` | 1000        | Messages kept per session for `Last-Event-ID` resumption. 0 turns it off. |
 
-There are no sessions. A 2026-07-28 client carries everything on each request, and a 2025-era client is
-served statelessly. A server that needs 2025 sessions routes with `isLegacyRequest` in front of a handler
-with `legacy: 'reject'`.
+`legacySessions` may name only the members that differ: `{ legacy: 'sessions', legacySessions: { maxSessions: 64 } }`.
+
+A 2026-07-28 client carries everything on each request, so it never has a session. A 2025-era client is
+served statelessly by default.
+
+## 2025 sessions
+
+`legacy: 'sessions'` serves each 2025-era client from one instance for the life of its `Mcp-Session-Id`: the
+GET stream (where notifications and server-to-client requests such as elicitation reach it),
+`resources/subscribe`, and `Last-Event-ID` resumption. 2026-07-28 traffic is served exactly as before.
+
+```ts
+const mcp = createMcpHttpHandler(factory, { legacy: 'sessions' }, onerror);
+mcp.sessions.onClose((id) => releaseSubscriptions(id));
+// later, to reach one session's client outside a request:
+if (await mcp.sessions.waitForStream(id, 5_000)) {
+  await mcp.sessions.server(id)?.server.sendResourceUpdated({ uri });
+}
+```
+
+- `register` runs once per session, with `request.session = { id }`. Handlers see the same id as
+  `ctx.sessionId`. `currentNodeRequest()` is the request being served, on every request of the session.
+- A 2025 client gets the 2025 projections: a tool whose `outputSchema` root isn't an object is listed wrapped as
+  `{ type: 'object', properties: { result }, required: ['result'] }`, and its `structuredContent` as
+  `{ result }`. A low-level `tools/call` handler returns
+  `server.server.projectCallToolResult(result, outputSchema)`, which `registerTool` does for you.
+- `mcp.notify.toolsChanged()`, `promptsChanged()` and `resourcesChanged()` also reach every open session.
+  `resourceUpdated(uri)` doesn't: a 2025 client subscribes per session, through your `resources/subscribe`
+  handler, so send it with `sessions.server(id)`.
+- `mcp.sessions`: `ids()`, `server(id)`, `waitForStream(id, timeoutMs)`, `onClose(listener)`, `close(id)`.
+  A session closes on DELETE, after `idleTimeoutMs`, on `close(id)`, and on `mcp.close()`.
+- An unknown session id is answered 404, which tells the client to initialize again; a request other than
+  `initialize` without one, 400.
+- Sessions live in this process's memory. Behind more than one process, route a session's requests to the
+  process that opened it.
 
 ## A key in front of the handler
 
