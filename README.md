@@ -11,8 +11,12 @@ Protocol behaviour outside the core spec, such as the Tasks extension or one of 
 ## Install
 
 ```sh
-npm install @cubicecho/mcp-host @modelcontextprotocol/server @modelcontextprotocol/node zod
+npm install @cubicecho/mcp-host zod
+npm install -D @modelcontextprotocol/client   # only if tests use @cubicecho/mcp-host/testing
 ```
+
+npm installs the required peers `@modelcontextprotocol/server` and `@modelcontextprotocol/node` itself, so an app
+doesn't list them. Don't add any other `@modelcontextprotocol/*` package; import what you need from this package.
 
 ## Use
 
