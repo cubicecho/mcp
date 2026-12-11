@@ -38,8 +38,9 @@ Don't route with `isLegacyRequest` to a transport of your own, or keep an SDK v1
 `legacy: 'sessions'` (01-install.md). A v1 handler sends a tool's non-object `outputSchema` root unwrapped, and a
 2025 client on SDK v2 then refuses the whole `tools/list`.
 
-## A raw `tools/call` handler that returns its result as is
+## A typeless output schema on stateless 2025 serving
 
-A handler registered with `server.server.setRequestHandler('tools/call', ...)` returns
-`server.server.projectCallToolResult(result, outputSchema)`. Otherwise a 2025 client fails every call to a tool
-whose `outputSchema` root isn't an object with `Invalid tools/call result` (01-install.md).
+`createMcpServer` projects a raw `tools/call` handler's result for the client's era, with the `outputSchema` its
+`tools/list` answered. On stateless serving the instance never saw the listing: a tool whose root is typeless
+(`anyOf`) and answers an object needs `legacy: 'sessions'`, or the handler returns
+`server.server.projectCallToolResult(result, outputSchema)` itself (01-install.md).

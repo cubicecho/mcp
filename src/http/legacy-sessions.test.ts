@@ -239,7 +239,7 @@ describe('a non-object outputSchema root over a session', () => {
       low.setRequestHandler('tools/list', async () => ({
         tools: [{ name: 'names', inputSchema: { type: 'object' }, outputSchema: ARRAY_OUTPUT }],
       }));
-      // The result goes out as returned: nothing between this handler and the wire wraps it.
+      // The factory projects the result, with the schema this session's listing advertised.
       low.setRequestHandler('tools/call', async () => ({
         content: [{ type: 'text', text: 'a, b' }],
         structuredContent: ['a', 'b'] as unknown as Record<string, unknown>,
@@ -248,11 +248,11 @@ describe('a non-object outputSchema root over a session', () => {
   });
 
   for (const [era, connect] of BOTH_ERAS) {
-    test(`a low-level tools/call handler that skips projectCallToolResult fails a ${era} client only on the legacy era`, async () => {
+    test(`a low-level tools/call handler that skips projectCallToolResult reaches a ${era} client, wrapped only on the legacy era`, async () => {
       const handler = createMcpHttpHandler(viaLowLevelUnprojected, { legacy: LegacyServing.Sessions });
       const client = await connect(handler);
       if (era === ProtocolEra.Legacy) {
-        await assert.rejects(client.callTool({ name: 'names' }), /Invalid tools\/call result/);
+        assert.deepEqual((await client.callTool({ name: 'names' })).structuredContent, { result: ['a', 'b'] });
       } else {
         assert.deepEqual((await client.callTool({ name: 'names' })).structuredContent, ['a', 'b']);
       }
@@ -260,6 +260,32 @@ describe('a non-object outputSchema root over a session', () => {
       await handler.close();
     });
   }
+  /** A typeless root that allows an object: the 2025 listing wraps it, so an object answer must be wrapped too. */
+  const EITHER_OUTPUT = { anyOf: [ARRAY_OUTPUT, { type: 'object', properties: { name: { type: 'string' } } }] };
+  const viaLowLevelObjectValue = createMcpServer({
+    name: 'wrap-low-object',
+    version: '1.0.0',
+    capabilities: { tools: {} },
+    register(server) {
+      const low = server.server;
+      low.setRequestHandler('tools/list', async () => ({
+        tools: [{ name: 'names', inputSchema: { type: 'object' }, outputSchema: EITHER_OUTPUT }],
+      }));
+      low.setRequestHandler('tools/call', async () => ({
+        content: [{ type: 'text', text: 'a' }],
+        structuredContent: { name: 'a' },
+      }));
+    },
+  });
+
+  test('an object value under a typeless root is wrapped by the schema the session listed', async () => {
+    const handler = createMcpHttpHandler(viaLowLevelObjectValue, { legacy: LegacyServing.Sessions });
+    const client = await connectLegacy(handler);
+    await client.listTools();
+    assert.deepEqual((await client.callTool({ name: 'names' })).structuredContent, { result: { name: 'a' } });
+    await client.close();
+    await handler.close();
+  });
 });
 
 describe('a legacy session', () => {

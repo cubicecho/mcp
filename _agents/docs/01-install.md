@@ -91,7 +91,7 @@ if (await mcp.sessions.waitForStream(id, 5_000)) {
   `ctx.sessionId`. `currentNodeRequest()` is the request being served, on every request of the session.
 - A 2025 client gets the 2025 projections: a tool whose `outputSchema` root isn't an object is listed wrapped as
   `{ type: 'object', properties: { result }, required: ['result'] }`, and its `structuredContent` as
-  `{ result }`. A low-level `tools/call` handler has to project its own result (see below).
+  `{ result }`, a low-level `tools/call` handler's result included (see below).
 - `mcp.notify.toolsChanged()`, `promptsChanged()` and `resourcesChanged()` also reach every open session.
   `resourceUpdated(uri)` doesn't: a 2025 client subscribes per session, through your `resources/subscribe`
   handler, so send it with `sessions.server(id)`.
@@ -104,23 +104,27 @@ if (await mcp.sessions.waitForStream(id, 5_000)) {
 
 ## Low-level tool handlers
 
-A server that answers `tools/call` itself with `server.server.setRequestHandler`, as a proxy does, returns its
-result through `server.server.projectCallToolResult(result, outputSchema)`, passing the `outputSchema` its
-`tools/list` advertised. `registerTool` does this for you; a raw handler's result goes out as returned.
+A server that answers `tools/call` itself with `server.server.setRequestHandler`, as a proxy does, gets its
+result projected for the client's era, as `registerTool`'s is. The instance remembers the `outputSchema` each
+tool had in what its `tools/list` handler answered, and projects the `tools/call` result with it.
 
 ```ts
 const low = server.server;
-low.setRequestHandler('tools/call', async (request) => {
-  const { result, outputSchema } = await forward(request.params);
-  return low.projectCallToolResult(result, outputSchema);
-});
+low.setRequestHandler('tools/list', async () => ({ tools: await listDownstream() }));
+low.setRequestHandler('tools/call', async (request) => forward(request.params));
 ```
 
 On the 2026-07-28 era the projection leaves the result as it is. On the 2025 era, where `structuredContent`
 must be an object, it wraps a non-object value, or any value of a tool whose `outputSchema` root isn't an
-object, as `{ result }`. Without it a 2025 client, stateless or in a session, fails the call with
-`ProtocolError: Invalid tools/call result`. A raw `tools/list` handler needs nothing: its schemas are wrapped
-on the way out.
+object, as `{ result }`, as the listing was wrapped.
+
+- **A result already projected is left alone.** A handler that still returns
+  `server.server.projectCallToolResult(result, outputSchema)` keeps working; it isn't wrapped twice.
+- **So is an input-required result.**
+- **Stateless serving projects without the schema.** Each request builds an instance, so the one answering a
+  call never saw the listing. A non-object value is still wrapped. An object value under a typeless root
+  (`anyOf` of an array and an object) isn't, and a 2025 client refuses it; serve with `legacy: 'sessions'`, or
+  project it yourself with the schema.
 
 ## A key in front of the handler
 
