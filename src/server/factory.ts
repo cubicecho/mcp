@@ -10,6 +10,7 @@ import type {
 import { McpServer } from '@modelcontextprotocol/server';
 import { assertInstallable, type McpExtension, type ToolMiddleware, type ToolResult } from '../extensions/contract.ts';
 import { currentNodeRequest, type NodeRequest } from '../http/handler.ts';
+import { projectToolCalls } from './call-projection.ts';
 
 /** What `register` is told about the instance it fills. */
 export interface HostRequestContext extends McpRequestContext {
@@ -141,6 +142,7 @@ export function createMcpServer(options: McpServerOptions): McpServerFactory {
   const info: Implementation = title === undefined ? { name, version } : { name, version, title };
   const build = (): HostMcpServer => {
     const server = new HostMcpServer(info, { capabilities, instructions });
+    projectToolCalls(server.server);
     install(server, extensions);
     return server;
   };

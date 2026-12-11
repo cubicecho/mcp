@@ -246,13 +246,10 @@ describe('a low-level tools/call handler with a non-object outputSchema root', (
       await client.close();
     });
 
-    test(`without projectCallToolResult, ${isLegacy ? 'fails' : 'reaches'} a ${era} client`, async () => {
+    test(`without projectCallToolResult, reaches a ${era} client ${isLegacy ? 'as {result}' : 'unwrapped'}`, async () => {
       const client = await connect(serveLowLevel(false));
-      if (isLegacy) {
-        await assert.rejects(client.callTool({ name: 'names' }), /Invalid tools\/call result/);
-      } else {
-        assert.deepEqual((await client.callTool({ name: 'names' })).structuredContent, ['a', 'b']);
-      }
+      const { structuredContent } = await client.callTool({ name: 'names' });
+      assert.deepEqual(structuredContent, isLegacy ? { result: ['a', 'b'] } : ['a', 'b']);
       await client.close();
     });
 
