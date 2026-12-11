@@ -1,3 +1,10 @@
+# [1.7.0](https://github.com/cubicecho/mcp/compare/@cubicecho/mcp-host@1.6.0...@cubicecho/mcp-host@1.7.0) (2026-12-11)
+
+
+### Features
+
+* project low-level tools/call results for 2025 clients ([11582c0](https://github.com/cubicecho/mcp/commit/11582c015bf31209fb92fe17d0f1c09854fc66f8)), closes [#19](https://github.com/cubicecho/mcp/issues/19)
+
 # [1.6.0](https://github.com/cubicecho/mcp/compare/@cubicecho/mcp-host@1.5.0...@cubicecho/mcp-host@1.6.0) (2026-12-08)
 
 
